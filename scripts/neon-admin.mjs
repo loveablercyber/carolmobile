@@ -190,6 +190,10 @@ async function setup() {
     resolve("database/neon-assessment-duration-15-minutes.sql"),
     "utf8",
   );
+  const ssoLocalNoncesMigration = await readFile(
+    resolve("database/020_sso_local_nonces.sql"),
+    "utf8",
+  );
 
   await client.query("begin");
   try {
@@ -383,6 +387,15 @@ async function setup() {
       await client.query(assessmentDurationMigration);
       await client.query(
         "insert into public._luxe_migrations(version, description) values ('019_assessment_duration_15_minutes', 'Avaliação com duração máxima de 15 minutos')",
+      );
+    }
+    const { rowCount: ssoLocalNoncesApplied } = await client.query(
+      "select 1 from public._luxe_migrations where version = '020_sso_local_nonces'",
+    );
+    if (!ssoLocalNoncesApplied) {
+      await client.query(ssoLocalNoncesMigration);
+      await client.query(
+        "insert into public._luxe_migrations(version, description) values ('020_sso_local_nonces', 'Nonces locais para SSO entre bancos independentes')",
       );
     }
     await client.query("commit");
