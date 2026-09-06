@@ -58,7 +58,7 @@ export async function readSession(req) {
     const { payload } = await jwtVerify(token, key())
     if (!payload.sub) return null
     const { rows } = await query(
-      `select u.encrypted_password,p.role,p.full_name,p.account_status
+      `select u.encrypted_password,u.email,p.role,p.full_name,p.phone,p.account_status
          from auth.users u join public.profiles p on p.id=u.id
         where u.id=$1 limit 1`,
       [payload.sub],
@@ -66,7 +66,7 @@ export async function readSession(req) {
     const identity = rows[0]
     if (!identity || ['blocked', 'anonymized', 'deleted'].includes(identity.account_status)) return null
     if (!payload.cv || payload.cv !== credentialVersion(identity.encrypted_password)) return null
-    return { id: payload.sub, role: identity.role, name: identity.full_name }
+    return { id: payload.sub, role: identity.role, name: identity.full_name, email: identity.email || payload.email || null, phone: identity.phone || null }
   } catch {
     return null
   }

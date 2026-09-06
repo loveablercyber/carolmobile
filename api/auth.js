@@ -85,12 +85,7 @@ export default async function handler(req, res) {
           res.setHeader('Cache-Control', 'no-store')
           return res.end()
         }
-        const { rows } = await query(
-          `select id,role,full_name,phone,avatar_url,account_status
-             from public.profiles where id=$1 limit 1`,
-          [consumed.identityId],
-        )
-        const profile = rows[0]
+        const profile = consumed.profile
         if (!profile || ['blocked','anonymized','deleted'].includes(profile.account_status)) {
           res.statusCode = 302
           res.setHeader('Location', `${publicOrigin}/entrar?sso=invalid`)
@@ -114,6 +109,10 @@ export default async function handler(req, res) {
         }
         const issued = await issueSsoCode({
           identityId: session.id,
+          email: session.email,
+          name: session.name,
+          phone: session.phone,
+          role: session.role,
           targetOrigin: ssoTarget,
           returnPath: req.query?.returnTo,
           sourceOrigin: publicOrigin,
