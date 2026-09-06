@@ -2797,12 +2797,14 @@ async function availableBookingSlots(client, { serviceId, serviceVariantId = "",
   let durationMinutes = Number(service.rows[0].duration_minutes || 60);
   if (serviceVariantId) {
     const variant = await client.query(
-      `select duration_minutes from public.service_variants
+          `select duration_minutes,requires_assessment from public.service_variants
        where id=$1 and service_id=$2 and active and allow_whatsapp_booking limit 1`,
       [serviceVariantId, serviceId],
     );
     if (!variant.rows[0]) return { service: null, slots: [] };
-    durationMinutes = Number(variant.rows[0].duration_minutes || durationMinutes);
+    durationMinutes = variant.rows[0].requires_assessment
+      ? 15
+      : Number(variant.rows[0].duration_minutes || durationMinutes);
   }
 
   const professionals = await client.query(
@@ -2954,7 +2956,9 @@ async function createWhatsappAppointment({ conversationId, phoneNumber, state })
 
     const startsAt = new Date(`${state.date}T${state.time}:00-03:00`);
     const addonDuration = addons.rows.reduce((sum, addon) => sum + Number(addon.duration_minutes || 0), 0);
-    const durationMinutes = Number(variant.rows[0]?.duration_minutes || service.rows[0].duration_minutes || 60) + addonDuration;
+    const durationMinutes = variant.rows[0]?.requires_assessment
+      ? 15
+      : Number(variant.rows[0]?.duration_minutes || service.rows[0].duration_minutes || 60) + addonDuration;
     const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
     const { period, error: periodError } = schedulePeriod(startsAt, endsAt);
     if (periodError) throw new Error(periodError);
@@ -3030,14 +3034,40 @@ async function createWhatsappAppointment({ conversationId, phoneNumber, state })
       "Confirmar disponibilidade e detalhes com a cliente antes do atendimento.",
     ].filter(Boolean).join(" ");
     const idempotencyKey = whatsappAppointmentIdempotencyKey(conversationId, state.previousAppointmentId);
-
-    if (variant.rows[0]) {
+    const existingAppointment = await client.query(
+      `select id, booking_code
+         from public.appointments
+        where idempotency_key=$1
+          and status not in ('cancelled','rejected')
+        limit 1`,
+      [idempotencyKey],
+    );
+    if (existingAppointment.rows[0]) {
+      const existing = existingAppointment.rows[0];
       await client.query(
+        `update public.whatsapp_conversations
+            set appointment_id=$2, updated_at=now()
+          where id=$1`,
+        [conversationId, existing.id],
+      );
+      return {
+        id: existing.id,
+        bookingCode: existing.booking_code || state.bookingCode || "",
+        alreadyCreated: true,
+        persisted: true,
+      };
+    }
+
+    let appointmentInsert;
+    if (variant.rows[0]) {
+      appointmentInsert = await client.query(
         `insert into public.appointments(
           id,booking_code,client_id,professional_id,service_id,service_variant_id,location_id,starts_at,ends_at,
           status,notes,estimated_value,original_value,discount_amount,intake_data,catalog_snapshot,created_by,
           source,timezone,duration_minutes,idempotency_key
-        ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,0,$13,$14,$15,$16,$17,$18,$19)`,
+        ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,0,$13,$14,$15,$16,$17,$18,$19)
+          on conflict (idempotency_key) where idempotency_key is not null do nothing
+          returning id`,
         [appointmentId,bookingCode,bookingClient.client_id,professional.rows[0].id,service.rows[0].id,
           variant.rows[0].id,location.rows[0]?.id || null,startsAt.toISOString(),endsAt.toISOString(),
           initialStatus,notes,selectedValue,JSON.stringify(intake),
@@ -3053,16 +3083,37 @@ async function createWhatsappAppointment({ conversationId, phoneNumber, state })
       }
     } else {
       // Keep the legacy statement stable for services that do not use the 2026 catalog.
-      await client.query(
+      appointmentInsert = await client.query(
         `insert into public.appointments(
           id,booking_code,client_id,professional_id,service_id,location_id,starts_at,ends_at,
           status,notes,estimated_value,original_value,discount_amount,intake_data,created_by,
           source,timezone,duration_minutes,idempotency_key
-        ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,0,$12,$13,$14,$15,$16,$17)`,
+        ) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,0,$12,$13,$14,$15,$16,$17)
+          on conflict (idempotency_key) where idempotency_key is not null do nothing
+          returning id`,
         [appointmentId,bookingCode,bookingClient.client_id,professional.rows[0].id,service.rows[0].id,
           location.rows[0]?.id || null,startsAt.toISOString(),endsAt.toISOString(),initialStatus,notes,
           selectedValue,JSON.stringify(intake),bookingClient.profile_id || null,"bot",automation.settings.timezone,durationMinutes,idempotencyKey],
       );
+    }
+    if (!appointmentInsert?.rowCount) {
+      const duplicate = await client.query(
+        "select id, booking_code from public.appointments where idempotency_key=$1 limit 1",
+        [idempotencyKey],
+      );
+      if (!duplicate.rows[0]) throw new Error("Não foi possível recuperar o pré-agendamento repetido.");
+      await client.query(
+        `update public.whatsapp_conversations
+            set appointment_id=$2, updated_at=now()
+          where id=$1`,
+        [conversationId, duplicate.rows[0].id],
+      );
+      return {
+        id: duplicate.rows[0].id,
+        bookingCode: duplicate.rows[0].booking_code || state.bookingCode || "",
+        alreadyCreated: true,
+        persisted: true,
+      };
     }
     let paymentId = null;
     let paymentUrl = null;
