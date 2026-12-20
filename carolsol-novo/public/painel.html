@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da Carol — Carol Sol · Mega Hair</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/" aria-label="Carol Sol — início">
+      <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="48" height="48">
+      <span class="topo__nome">Carol Sol<small>Painel da Carol</small></span>
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Ver o site</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/minha-area">Minha área</a>
+      <a href="/painel" class="ativo" aria-current="page">Painel da Carol</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <h1 style="font-size:clamp(1.8rem,5vw,2.6rem);margin-top:26px">Olá, Carol!</h1>
+  <p class="secao__sub">Sua agenda, seus serviços e suas clientes — tudo em um lugar só.</p>
+
+  <nav class="abas" id="abas" aria-label="Seções do painel">
+    <button type="button" class="aba ativa" data-aba="hoje">Hoje</button>
+    <button type="button" class="aba" data-aba="servicos">Serviços</button>
+    <button type="button" class="aba" data-aba="novo">Novo serviço</button>
+    <button type="button" class="aba" data-aba="opcionais">Opcionais</button>
+    <button type="button" class="aba" data-aba="clientes">Clientes</button>
+    <button type="button" class="aba" data-aba="lembretes">Lembretes</button>
+    <button type="button" class="aba" data-aba="avaliacoes">Avaliações</button>
+    <button type="button" class="aba" data-aba="config">Configurações</button>
+  </nav>
+
+  <section class="painel-secao" id="aba-hoje" aria-labelledby="titulo-hoje">
+    <h2 id="titulo-hoje">Agenda do dia</h2>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="hoje-data">Data</label>
+        <input type="date" id="hoje-data">
+      </div>
+      <button type="button" class="btn btn--contorno" id="btn-hoje-hoje">Voltar para hoje</button>
+    </div>
+    <div id="hoje-resumo"></div>
+    <div id="hoje-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando a agenda…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-servicos" aria-labelledby="titulo-servicos">
+    <h2 id="titulo-servicos">Serviços</h2>
+    <p class="passo-sub">Use os interruptores para mostrar ou esconder cada serviço no site e no WhatsApp — vale na hora, sem recadastrar.</p>
+    <div id="servicos-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando serviços…</span></div></div>
+    <h3 class="mt-3">Categorias</h3>
+    <div id="categorias-lista"></div>
+    <div class="busca-linha mt-2">
+      <div class="campo">
+        <label for="nova-categoria-nome">Nova categoria</label>
+        <input type="text" id="nova-categoria-nome" placeholder="Ex.: Mega Hair">
+      </div>
+      <button type="button" class="btn" id="btn-nova-categoria">Adicionar categoria</button>
+    </div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-novo" aria-labelledby="titulo-novo">
+    <h2 id="titulo-novo">Novo serviço</h2>
+    <p class="passo-sub">Uma tela só: preencha, salve e o serviço já aparece no site e no WhatsApp. Meta: menos de 1 minuto.</p>
+    <div id="servico-erro"></div>
+    <form id="form-servico" novalidate>
+      <div class="campo">
+        <label for="sv-nome">Nome do serviço</label>
+        <input type="text" id="sv-nome" placeholder="Ex.: Aplicação Fita Adesiva">
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="sv-categoria">Categoria</label>
+          <select id="sv-categoria"></select>
+        </div>
+        <div class="campo">
+          <label for="sv-foto">Foto (endereço da imagem)</label>
+          <input type="url" id="sv-foto" placeholder="https://…">
+          <p class="ajuda">Opcional. Cole o endereço de uma foto do serviço.</p>
+        </div>
+      </div>
+      <div id="sv-foto-previa"></div>
+      <div class="campo">
+        <label for="sv-descricao">Descrição curta</label>
+        <textarea id="sv-descricao" placeholder="Duas linhas que explicam o serviço para a cliente."></textarea>
+      </div>
+
+      <p class="grupo-rotulo">Como o preço é definido?</p>
+      <div class="chips" role="group" aria-label="Tipo de preço">
+        <button type="button" class="chip selecionado" data-tipo-preco="grade">Grade (comprimento × gramas)</button>
+        <button type="button" class="chip" data-tipo-preco="fixo">Preço fixo / a partir de</button>
+        <button type="button" class="chip" data-tipo-preco="ajustes">Opções (ex.: tubos)</button>
+      </div>
+
+      <div id="sv-bloco-grade">
+        <p class="texto-suave">Digite só os preços. Célula vazia = você não oferece aquela combinação. Os rótulos de comprimento e gramas podem ser editados.</p>
+        <div class="grade-editor-wrap">
+          <table class="grade-editor" id="grade-editor" aria-label="Grade de preços"></table>
+        </div>
+        <button type="button" class="btn btn--contorno btn--pequeno" id="btn-grade-linha">+ Linha de comprimento</button>
+      </div>
+
+      <div id="sv-bloco-fixo" class="oculto">
+        <div class="linha-campos linha-campos--2">
+          <div class="campo">
+            <label for="sv-preco-base">Preço (R$)</label>
+            <input type="number" id="sv-preco-base" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 180">
+          </div>
+          <div class="campo">
+            <label for="sv-preco-tipo">Tipo</label>
+            <select id="sv-preco-tipo">
+              <option value="fixo">Preço fixo</option>
+              <option value="a_partir_de">A partir de</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="sv-bloco-ajustes" class="oculto">
+        <p class="texto-suave">Cada opção vira um botão para a cliente (ex.: “Tinta da cliente”, “1 tubo”, “2 tubos”).</p>
+        <div id="sv-ajustes-lista"></div>
+        <button type="button" class="btn btn--contorno btn--pequeno" id="btn-ajuste-add">+ Adicionar opção</button>
+      </div>
+
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="sv-duracao">Duração (minutos)</label>
+          <input type="number" id="sv-duracao" min="5" step="5" inputmode="numeric" value="60">
+        </div>
+        <div class="campo">
+          <label for="sv-sinal-tipo">Sinal de reserva</label>
+          <select id="sv-sinal-tipo">
+            <option value="nenhum">Sem sinal</option>
+            <option value="fixo">Valor fixo (R$)</option>
+            <option value="percentual">Percentual do total (%)</option>
+          </select>
+        </div>
+        <div class="campo" id="sv-sinal-valor-campo">
+          <label for="sv-sinal-valor">Valor do sinal</label>
+          <input type="number" id="sv-sinal-valor" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50">
+        </div>
+      </div>
+
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="sv-retorno">Lembrete de retorno (dias)</label>
+          <input type="number" id="sv-retorno" min="0" step="1" inputmode="numeric" placeholder="Ex.: 45 — vazio = sem lembrete">
+        </div>
+        <div class="campo">
+          <label for="sv-garantia">Garantia (dias)</label>
+          <input type="number" id="sv-garantia" min="0" step="1" inputmode="numeric" placeholder="Ex.: 30">
+        </div>
+      </div>
+
+      <label class="check-grande">
+        <input type="checkbox" id="sv-avaliacao">
+        <span><span class="check-grande__titulo">Precisa de avaliação antes</span>
+        <span class="check-grande__meta" style="display:block">A cliente agenda primeiro a avaliação de 15 min (R$ 40, abatidos do serviço). Você aprova no painel e libera o agendamento final.</span></span>
+      </label>
+
+      <p class="grupo-rotulo">Opcionais deste serviço</p>
+      <div id="sv-opcionais-lista"><p class="texto-suave">Carregando opcionais…</p></div>
+
+      <p class="grupo-rotulo">Publicar</p>
+      <p>
+        <label class="interruptor"><input type="checkbox" id="sv-site" checked> Mostrar no site</label><br>
+        <label class="interruptor"><input type="checkbox" id="sv-whatsapp" checked> Mostrar no WhatsApp</label><br>
+        <label class="interruptor"><input type="checkbox" id="sv-ativo" checked> Serviço ativo</label>
+      </p>
+
+      <div class="modal__acoes">
+        <button type="submit" class="btn" id="btn-salvar-servico">Salvar serviço</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-servico">Limpar / novo</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-opcionais" aria-labelledby="titulo-opcionais">
+    <h2 id="titulo-opcionais">Opcionais</h2>
+    <p class="passo-sub">Cadastre uma vez e ligue em quantos serviços quiser: retirada, coloração, lavagem, tratamento…</p>
+    <div id="opcionais-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando opcionais…</span></div></div>
+    <h3 class="mt-3" id="titulo-form-opcional">Novo opcional</h3>
+    <div id="opcional-erro"></div>
+    <form id="form-opcional" novalidate>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="op-nome">Nome</label>
+          <input type="text" id="op-nome" placeholder="Ex.: Retirada do mega atual">
+        </div>
+        <div class="campo">
+          <label for="op-descricao">Descrição (opcional)</label>
+          <input type="text" id="op-descricao" placeholder="Ex.: com cuidado para não danificar o fio">
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="op-preco">Preço (R$)</label>
+          <input type="number" id="op-preco" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 80">
+        </div>
+        <div class="campo">
+          <label for="op-duracao">Duração extra (minutos)</label>
+          <input type="number" id="op-duracao" min="0" step="5" inputmode="numeric" placeholder="Ex.: 40">
+        </div>
+      </div>
+      <p class="grupo-rotulo">Opções de quantidade (opcional)</p>
+      <p class="texto-suave">Para coloração por tubo e afins: cada opção soma preço e tempo (ex.: “1 tubo”, “2 tubos”).</p>
+      <div id="op-ajustes-lista"></div>
+      <button type="button" class="btn btn--contorno btn--pequeno" id="btn-op-ajuste-add">+ Adicionar opção de quantidade</button>
+      <p class="mt-2"><label class="interruptor"><input type="checkbox" id="op-ativo" checked> Opcional ativo</label></p>
+      <div class="modal__acoes">
+        <button type="submit" class="btn" id="btn-salvar-opcional">Salvar opcional</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-opcional">Limpar / novo</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-clientes" aria-labelledby="titulo-clientes">
+    <h2 id="titulo-clientes">Clientes</h2>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="clientes-busca">Buscar por nome ou telefone</label>
+        <input type="text" id="clientes-busca" placeholder="Digite para filtrar…">
+      </div>
+    </div>
+    <div id="clientes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando clientes…</span></div></div>
+    <div id="cliente-detalhe"></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-lembretes" aria-labelledby="titulo-lembretes">
+    <h2 id="titulo-lembretes">Lembretes</h2>
+    <p class="passo-sub">Confirmações, lembretes de 24h e 2h, retorno preventivo e pós-atendimento. Envie manualmente quando quiser adiantar.</p>
+    <div id="lembretes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando lembretes…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-avaliacoes" aria-labelledby="titulo-avaliacoes">
+    <h2 id="titulo-avaliacoes">Avaliações</h2>
+    <div id="avaliacoes-resumo"></div>
+    <div id="avaliacoes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando avaliações…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-config" aria-labelledby="titulo-config">
+    <h2 id="titulo-config">Configurações</h2>
+    <div id="config-erro"></div>
+    <div id="config-form"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando configurações…</span></div></div>
+    <h3 class="mt-3">Trocar minha senha</h3>
+    <div id="senha-erro"></div>
+    <div class="linha-campos linha-campos--3">
+      <div class="campo">
+        <label for="cfg-senha-atual">Senha atual</label>
+        <input type="password" id="cfg-senha-atual" autocomplete="current-password">
+      </div>
+      <div class="campo">
+        <label for="cfg-nova-senha">Nova senha</label>
+        <input type="password" id="cfg-nova-senha" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
+      </div>
+      <div class="campo">
+        <label for="cfg-confirma-senha">Repita a nova senha</label>
+        <input type="password" id="cfg-confirma-senha" autocomplete="new-password">
+      </div>
+    </div>
+    <button type="button" class="btn" id="btn-cfg-senha">Trocar senha</button>
+    <h3 class="mt-3">Sessão</h3>
+    <button type="button" class="btn btn--contorno" id="btn-sair">Sair do painel</button>
+  </section>
+</main>
+
+<div id="modal-raiz"></div>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__base" style="border-top:none;margin-top:0">© <span id="ano">2026</span> Carol Sol · Mega Hair — Bauru/SP. Painel administrativo.</div>
+  </div>
+</footer>
+
+<script src="/js/util.js"></script>
+<script src="/js/painel.js"></script>
+</body>
+</html>

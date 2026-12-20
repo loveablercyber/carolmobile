@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carol Sol · Mega Hair · Bauru — Agende seu horário</title>
+<meta name="description" content="Mega hair, manutenção, coloração e tratamentos na Vila Souto, Bauru/SP. Agende online em 2 minutos com a Carol Sol, especialista em mega hair.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/" aria-label="Carol Sol — início">
+      <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="48" height="48">
+      <span class="topo__nome">Carol Sol<small>Mega Hair · Bauru</small></span>
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/" class="ativo" aria-current="page">Início</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/minha-area">Minha área</a>
+      <a href="/painel">Painel da Carol</a>
+      <a href="https://loja.carolsol.com.br" class="externo" rel="noopener">Loja</a>
+      <a href="https://academy.carolsol.com.br" class="externo" rel="noopener">Cursos</a>
+      <a href="https://elo.carolsol.com.br" class="externo" rel="noopener">Projeto Elo</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container hero__grade">
+      <div>
+        <h1>O cabelo dos seus sonhos, <em>agendado em 2 minutos</em></h1>
+        <p class="hero__sub">Mega hair, manutenção, coloração e tratamentos com a Carol Sol, especialista na Vila Souto, em Bauru. Escolha o serviço, veja o preço na hora e garanta seu horário — sem cadastro e sem espera.</p>
+        <div class="hero__cta">
+          <a class="btn btn--claro btn--grande" href="/agendar">AGENDAR AGORA</a>
+        </div>
+        <p class="hero__prova"><span class="estrelas" aria-hidden="true">★★★★★</span> 5,0 no Google · Vila Souto, Bauru</p>
+      </div>
+      <div class="hero__cartao">
+        <h3>Como funciona</h3>
+        <ul>
+          <li>Escolha a categoria e o serviço</li>
+          <li>Veja o preço e o tempo na hora</li>
+          <li>Escolha o dia e o horário que cabem na sua rotina</li>
+          <li>Confirme com nome e WhatsApp — pronto!</li>
+        </ul>
+        <p class="mt-2"><a class="btn btn--claro btn--bloco" href="/agendar">Ver serviços e preços</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-categorias">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-categorias">O que você procura hoje?</h2>
+      <p class="secao__sub">Toque em uma categoria para ver os serviços e já começar o agendamento.</p>
+      <div id="categorias"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando categorias…</span></div></div>
+    </div>
+  </section>
+
+  <section class="secao secao--creme" aria-labelledby="titulo-destaques">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-destaques">Serviços em destaque</h2>
+      <p class="secao__sub">Preços reais, direto da tabela da Carol. Toque em “Agendar” para escolher comprimento, opcionais e horário.</p>
+      <div id="destaques"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando serviços…</span></div></div>
+      <p class="texto-centro mt-3"><a class="btn btn--marrom" href="/agendar">Ver todos os serviços</a></p>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-antes-depois">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-antes-depois">Antes e depois</h2>
+      <p class="secao__sub">Transformações de mega hair, coloração e tratamento feitas no salão.</p>
+      <div class="antes-depois">
+        <article class="ad-card">
+          <div class="ad-card__foto ad-card__foto--antes"><span class="ad-card__rotulo">Antes</span></div>
+          <div class="ad-card__corpo"><h3>Cabelo natural</h3><p class="texto-suave">Avaliação do fio, da raiz e do comprimento ideal para o seu rosto.</p></div>
+        </article>
+        <article class="ad-card">
+          <div class="ad-card__foto ad-card__foto--depois"><span class="ad-card__rotulo">Depois</span></div>
+          <div class="ad-card__corpo"><h3>Mega hair aplicado</h3><p class="texto-suave">Volume, comprimento e movimento com acabamento natural.</p></div>
+        </article>
+        <article class="ad-card">
+          <div class="ad-card__foto ad-card__foto--extra"><span class="ad-card__rotulo">Manutenção</span></div>
+          <div class="ad-card__corpo"><h3>Cuidado contínuo</h3><p class="texto-suave">Manutenção no prazo certo para o cabelo seguir bonito e saudável.</p></div>
+        </article>
+      </div>
+      <p class="aviso-ilustrativo">As imagens desta seção são ilustrativas. As fotos reais de antes e depois entram aqui com a autorização de cada cliente.</p>
+    </div>
+  </section>
+
+  <section class="secao secao--creme" aria-labelledby="titulo-avaliacoes">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-avaliacoes">Quem já fez, recomenda</h2>
+      <p class="secao__sub">A Carol Sol tem nota 5,0 no Google. Depois do seu atendimento, você também pode avaliar em um toque.</p>
+      <div class="grade-cards">
+        <article class="card texto-centro">
+          <p style="font-size:2rem;color:#e79a1e;letter-spacing:3px" aria-hidden="true">★★★★★</p>
+          <p class="card__preco">5,0 no Google</p>
+          <p class="texto-suave">Avaliações reais de clientes do salão na Vila Souto.</p>
+          <p><a class="btn btn--contorno btn--bloco" href="https://www.google.com/maps/search/?api=1&amp;query=Carol+Sol+Mega+Hair+Vila+Souto+Bauru" target="_blank" rel="noopener">Ver no Google</a></p>
+        </article>
+        <article class="card">
+          <h3>Especialista em mega hair</h3>
+          <p class="texto-suave">Fita adesiva, microcápsula e manutenção com técnica invisível e cuidado com o seu fio natural.</p>
+        </article>
+        <article class="card">
+          <h3>Preço claro, sem surpresa</h3>
+          <p class="texto-suave">Você vê o valor e o tempo do atendimento antes de confirmar — inclusive os opcionais.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-universo">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-universo">Universo Carol Sol</h2>
+      <p class="secao__sub">Além do salão: loja de cabelos e cuidados, cursos profissionalizantes e o Projeto Elo.</p>
+      <div class="grade-cards">
+        <article class="card">
+          <h3>Sol Hair Closet</h3>
+          <p class="texto-suave">Cabelos, fibras e produtos de cuidado para você manter o resultado em casa.</p>
+          <p><a class="btn btn--contorno btn--bloco" href="https://loja.carolsol.com.br" rel="noopener">Ir para a loja</a></p>
+        </article>
+        <article class="card">
+          <h3>Invisible Academy</h3>
+          <p class="texto-suave">Cursos de mega hair e técnicas invisíveis para profissionais da beleza.</p>
+          <p><a class="btn btn--contorno btn--bloco" href="https://academy.carolsol.com.br" rel="noopener">Ver os cursos</a></p>
+        </article>
+        <article class="card">
+          <h3>Projeto Elo</h3>
+          <p class="texto-suave">Doação de cabelos e apoio a quem está em tratamento. Faça parte dessa corrente.</p>
+          <p><a class="btn btn--contorno btn--bloco" href="https://elo.carolsol.com.br" rel="noopener">Conhecer o projeto</a></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao secao--creme" aria-labelledby="titulo-cta">
+    <div class="container texto-centro">
+      <h2 id="titulo-cta">Pronta para o seu novo cabelo?</h2>
+      <p class="secao__sub" style="margin-inline:auto">Agende agora e receba a confirmação no seu WhatsApp.</p>
+      <p><a class="btn btn--grande" href="/agendar" style="max-width:480px">AGENDAR AGORA</a></p>
+      <p class="texto-suave">Prefere falar com a Carol? <a href="#" data-whats data-whats-texto="Olá, Carol! Quero agendar um horário.">Chamar no WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__marca">
+        <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="74" height="74">
+        <h3>Carol Sol · Mega Hair</h3>
+        <p>Salão especializado em mega hair, manutenção, coloração e tratamentos.</p>
+      </div>
+      <div>
+        <h3>Onde estamos</h3>
+        <ul>
+          <li>Vila Souto — Bauru/SP</li>
+          <li>Segunda a sexta: 9h às 19h</li>
+          <li>Sábado: 9h às 16h</li>
+          <li>Domingo: fechado</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fale com a gente</h3>
+        <ul>
+          <li><a href="#" data-whats data-whats-texto="Olá, Carol! Quero agendar um horário.">WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></li>
+          <li><a href="/agendar">Agendar online</a></li>
+          <li><a href="/minha-area">Minha área</a></li>
+        </ul>
+      </div>
+      <div class="rodape__loja">
+        <h3>Nossa loja</h3>
+        <img src="/assets/sol-hair-closet-logo.svg" alt="Sol Hair Closet" width="190">
+        <p class="mt-1"><a href="https://loja.carolsol.com.br" rel="noopener">loja.carolsol.com.br</a></p>
+      </div>
+    </div>
+    <div class="rodape__base">© <span id="ano">2026</span> Carol Sol · Mega Hair — Bauru/SP. Agendamento online com confirmação no WhatsApp.</div>
+  </div>
+</footer>
+
+<a class="whats-flutuante" href="#" data-whats data-whats-texto="Olá, Carol! Quero agendar um horário." aria-label="Falar com a Carol Sol no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.4c1.7.9 3.7 1.4 5.8 1.4 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm5.9 16.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+</a>
+
+<script src="/js/util.js"></script>
+<script src="/js/home.js"></script>
+</body>
+</html>

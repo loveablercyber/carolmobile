@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar — Painel da Carol · Carol Sol</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/" aria-label="Carol Sol — início">
+      <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="48" height="48">
+      <span class="topo__nome">Carol Sol<small>Mega Hair · Bauru</small></span>
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Início</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/minha-area">Minha área</a>
+      <a href="/entrar" class="ativo" aria-current="page">Painel da Carol</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div class="login-caixa">
+    <section class="painel-passo" id="caixa-login">
+      <div class="logo-centro">
+        <img src="/assets/monograma-cs-escuro.svg" alt="Monograma Carol Sol" width="92" height="92">
+      </div>
+      <h2 class="texto-centro">Painel da Carol</h2>
+      <p class="passo-sub texto-centro">Entre para ver a agenda, os serviços e as clientes.</p>
+      <div id="login-erro"></div>
+      <div class="campo">
+        <label for="campo-email">E-mail</label>
+        <input type="email" id="campo-email" autocomplete="username" placeholder="voce@exemplo.com">
+      </div>
+      <div class="campo">
+        <label for="campo-senha">Senha</label>
+        <input type="password" id="campo-senha" autocomplete="current-password" placeholder="Sua senha">
+      </div>
+      <button type="button" class="btn btn--grande" id="btn-entrar">Entrar no painel</button>
+    </section>
+
+    <section class="painel-passo oculto" id="caixa-senha">
+      <h2 class="texto-centro">Crie sua senha</h2>
+      <p class="passo-sub texto-centro">Por segurança, troque a senha inicial antes de usar o painel.</p>
+      <div id="senha-erro"></div>
+      <div class="campo">
+        <label for="campo-senha-atual">Senha atual</label>
+        <input type="password" id="campo-senha-atual" autocomplete="current-password" placeholder="Senha que você acabou de usar">
+      </div>
+      <div class="campo">
+        <label for="campo-nova-senha">Nova senha</label>
+        <input type="password" id="campo-nova-senha" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
+      </div>
+      <div class="campo">
+        <label for="campo-confirma-senha">Repita a nova senha</label>
+        <input type="password" id="campo-confirma-senha" autocomplete="new-password" placeholder="A mesma senha de novo">
+      </div>
+      <button type="button" class="btn btn--grande" id="btn-trocar-senha">Salvar e entrar</button>
+    </section>
+  </div>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__base" style="border-top:none;margin-top:0">© <span id="ano">2026</span> Carol Sol · Mega Hair — Bauru/SP. Área restrita.</div>
+  </div>
+</footer>
+
+<script src="/js/util.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CS = window.CS;
+  document.getElementById("ano").textContent = new Date().getFullYear();
+
+  function erro(el, msg) { CS.$(el).innerHTML = msg ? CS.erroHTML(msg, false) : ""; }
+
+  function precisaTrocarSenha(resp) {
+    if (!resp || typeof resp !== "object") return false;
+    return resp.troca_senha_obrigatoria === true || resp.precisa_trocar_senha === true ||
+      resp.senha_inicial === true || resp.trocar_senha === true ||
+      (resp.usuario && (resp.usuario.senha_inicial === true || resp.usuario.troca_senha_obrigatoria === true));
+  }
+
+  function entrar() {
+    var email = CS.$("#campo-email").value.trim();
+    var senha = CS.$("#campo-senha").value;
+    if (!email || !senha) { erro("#login-erro", "Digite seu e-mail e sua senha."); return; }
+    erro("#login-erro", "");
+    var btn = CS.$("#btn-entrar");
+    btn.disabled = true; btn.textContent = "Entrando…";
+    CS.api("/api/admin/entrar", { method: "POST", body: { email: email, senha: senha } }).then(function (resp) {
+      btn.disabled = false; btn.textContent = "Entrar no painel";
+      if (precisaTrocarSenha(resp)) {
+        CS.$("#campo-senha-atual").value = senha;
+        CS.$("#caixa-login").classList.add("oculto");
+        CS.$("#caixa-senha").classList.remove("oculto");
+        CS.$("#campo-nova-senha").focus();
+      } else {
+        window.location.href = "/painel";
+      }
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = "Entrar no painel";
+      erro("#login-erro", e.status === 401 ? "E-mail ou senha incorretos. Confira e tente de novo." : e.message);
+    });
+  }
+
+  function trocarSenha() {
+    var atual = CS.$("#campo-senha-atual").value;
+    var nova = CS.$("#campo-nova-senha").value;
+    var confirma = CS.$("#campo-confirma-senha").value;
+    if (nova.length < 8) { erro("#senha-erro", "A nova senha precisa ter pelo menos 8 caracteres."); return; }
+    if (nova !== confirma) { erro("#senha-erro", "As senhas não conferem. Digite a mesma senha nos dois campos."); return; }
+    erro("#senha-erro", "");
+    var btn = CS.$("#btn-trocar-senha");
+    btn.disabled = true; btn.textContent = "Salvando…";
+    CS.api("/api/admin/senha", { method: "POST", body: { senha_atual: atual, nova_senha: nova } }).then(function () {
+      window.location.href = "/painel";
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = "Salvar e entrar";
+      erro("#senha-erro", e.message);
+    });
+  }
+
+  CS.$("#btn-entrar").addEventListener("click", entrar);
+  CS.$("#btn-trocar-senha").addEventListener("click", trocarSenha);
+  CS.$("#campo-senha").addEventListener("keydown", function (e) { if (e.key === "Enter") entrar(); });
+  CS.$("#campo-confirma-senha").addEventListener("keydown", function (e) { if (e.key === "Enter") trocarSenha(); });
+
+  /* Se já estiver logada, vai direto ao painel */
+  CS.api("/api/admin/hoje").then(function () { window.location.href = "/painel"; }).catch(function () { /* fica no login */ });
+})();
+</script>
+</body>
+</html>
