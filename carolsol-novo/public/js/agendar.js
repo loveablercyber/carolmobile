@@ -134,6 +134,9 @@
     btnContinuar.classList.toggle("oculto", estado.pixAberto && estado.passo === 5);
     btnContinuar.textContent = estado.passo === 5 ? "Confirmar agendamento" : "Continuar";
     btnContinuar.disabled = estado.enviando || !passoValido(estado.passo);
+    /* A altura da barra muda com o texto/botões — remede para o respiro
+       inferior e o botão de WhatsApp acompanharem a altura real. */
+    if (CS.medirFixos) requestAnimationFrame(CS.medirFixos);
   }
 
   function atualizarProgresso() {

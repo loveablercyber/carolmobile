@@ -347,6 +347,43 @@
     if (b) b.addEventListener("click", fn);
   }
 
+  /* ---------- Alturas dos elementos fixos ----------
+     Mede a altura real do cabeçalho fixo e da barra de total e grava em
+     --topo-altura / --barra-altura. O CSS usa essas variáveis para o
+     scroll-padding (títulos nunca escondidos atrás do topo), o respiro
+     inferior do conteúdo e a posição do botão flutuante de WhatsApp. */
+  function medirFixos() {
+    var raiz = document.documentElement;
+    var topo = $(".topo");
+    if (topo && topo.offsetHeight > 0) {
+      raiz.style.setProperty("--topo-altura", topo.offsetHeight + "px");
+    }
+    var barra = $("#barra-total");
+    if (barra && barra.offsetHeight > 0) {
+      raiz.style.setProperty("--barra-altura", barra.offsetHeight + "px");
+    }
+  }
+
+  function vigiarFixos() {
+    medirFixos();
+    if (window.ResizeObserver) {
+      var observador = new ResizeObserver(function () { medirFixos(); });
+      var topo = $(".topo");
+      if (topo) observador.observe(topo);
+      var barra = $("#barra-total");
+      if (barra) observador.observe(barra);
+    }
+    window.addEventListener("resize", medirFixos);
+    window.addEventListener("orientationchange", medirFixos);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirFixos);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", vigiarFixos);
+  } else {
+    vigiarFixos();
+  }
+
   /* Sinal (apenas exibição — o servidor confirma o valor real) */
   function sinalExibicao(serv, total) {
     if (!serv) return 0;
@@ -369,6 +406,7 @@
     normServico: normServico, normOpcional: normOpcional, normAjuste: normAjuste,
     normSlots: normSlots, sinalExibicao: sinalExibicao,
     toast: toast, carregandoHTML: carregandoHTML, erroHTML: erroHTML, ligarRetry: ligarRetry,
+    medirFixos: medirFixos,
     num: num, bool: bool
   };
 })();

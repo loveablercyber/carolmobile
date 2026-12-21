@@ -29,10 +29,15 @@
   --sombra-forte:0 16px 40px rgba(34,23,19,.18);
   --fonte-titulo:"Playfair Display",Georgia,"Times New Roman",serif;
   --fonte-corpo:"Jost","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  /* Alturas dos elementos fixos — valores de reserva; o JS (util.js) mede
+     a altura real e atualiza estas variáveis em tempo de execução. */
+  --topo-altura:76px;
+  --barra-altura:150px;
 }
 
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--topo-altura) + 12px)}
+h1,h2,h3,.secao,.painel-passo,.painel-secao,.progresso{scroll-margin-top:calc(var(--topo-altura) + 12px)}
 body{
   margin:0;
   font-family:var(--fonte-corpo);
@@ -112,6 +117,18 @@ p{margin:0 0 1em}
 .topo__nav a:hover{background:rgba(248,239,232,.12);color:#fff}
 .topo__nav a.ativo{background:var(--cobre-escuro);color:#fff}
 .topo__nav a.externo::after{content:"↗";margin-left:5px;font-size:.85em;color:var(--cobre)}
+/* Cabeçalho compacto no celular/tablet: uma linha só (marca + navegação
+   rolável), para o topo fixo não cobrir os títulos ao rolar. */
+@media (max-width:860px){
+  .topo__interno{flex-wrap:nowrap;gap:8px;padding:6px 0}
+  .topo__marca{gap:8px;min-height:44px;flex:none}
+  .topo__marca img{width:36px;height:36px}
+  .topo__nome{font-size:1.05rem;white-space:nowrap}
+  .topo__nome small{display:none}
+  .topo__nav{margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topo__nav::-webkit-scrollbar{display:none}
+  .topo__nav a{padding:8px 12px;min-height:44px;white-space:nowrap;font-size:.98rem}
+}
 
 /* ---------- Hero ---------- */
 .hero{
@@ -192,6 +209,8 @@ p{margin:0 0 1em}
 
 /* ---------- Rodapé ---------- */
 .rodape{background:var(--marrom-900);color:#ecd9cc;padding:44px 0 30px;margin-top:0}
+/* Respiro para o botão flutuante de WhatsApp não cobrir o fim do rodapé */
+@media (max-width:640px){ .rodape{padding-bottom:calc(30px + 72px + env(safe-area-inset-bottom,0px))} }
 .rodape h3{color:var(--creme)}
 .rodape a{color:var(--cobre)}
 .rodape a:hover{color:#fff}
@@ -202,16 +221,20 @@ p{margin:0 0 1em}
 .rodape ul{list-style:none;margin:0;padding:0}
 .rodape li{margin-bottom:8px}
 
-/* Botão flutuante WhatsApp */
+/* Botão flutuante WhatsApp — sempre acima da barra de total quando ela existe */
 .whats-flutuante{
-  position:fixed;right:16px;bottom:16px;z-index:70;
+  position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;
   width:62px;height:62px;border-radius:50%;
   background:#1faa55;color:#fff;display:flex;align-items:center;justify-content:center;
   box-shadow:0 10px 26px rgba(0,0,0,.28);text-decoration:none;
 }
 .whats-flutuante:hover{color:#fff;background:#178a44}
 .whats-flutuante svg{width:32px;height:32px;fill:#fff}
-body.com-barra .whats-flutuante{bottom:112px}
+body.com-barra .whats-flutuante{bottom:calc(var(--barra-altura) + 16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:640px){
+  .whats-flutuante{width:56px;height:56px;right:12px}
+  .whats-flutuante svg{width:29px;height:29px}
+}
 
 /* ---------- Formulários ---------- */
 .campo{margin-bottom:16px}
@@ -287,6 +310,7 @@ body.com-barra .whats-flutuante{bottom:112px}
 
 .barra-total{
   position:fixed;left:0;right:0;bottom:0;z-index:65;
+  padding-bottom:env(safe-area-inset-bottom,0px);
   background:linear-gradient(180deg,var(--marrom-800),var(--marrom-900));
   color:var(--creme);box-shadow:0 -8px 26px rgba(34,23,19,.3);
 }
@@ -296,11 +320,12 @@ body.com-barra .whats-flutuante{bottom:112px}
 .barra-total__valor{font-family:var(--fonte-titulo);font-size:1.6rem;line-height:1.1}
 .barra-total__tempo{color:#ecd9cc;font-size:.98rem}
 .barra-total__acoes{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
-body.com-barra{padding-bottom:128px}
+/* Respiro inferior = altura real da barra (medida pelo JS) + folga,
+   para o último card aparecer inteiro ao rolar até o fim. */
+body.com-barra{padding-bottom:calc(var(--barra-altura) + 28px)}
 @media (max-width:560px){
   .barra-total__acoes{width:100%}
   .barra-total__acoes .btn{flex:1}
-  body.com-barra{padding-bottom:172px}
 }
 
 .resumo{background:var(--creme-2);border:1px solid var(--borda);border-radius:var(--raio);padding:18px;margin:14px 0}
@@ -356,6 +381,7 @@ body.com-barra{padding-bottom:128px}
   box-shadow:var(--sombra-forte);max-width:min(92vw,520px);text-align:center;font-weight:500;
 }
 .toast--erro{background:var(--erro);color:#fff}
+body.com-barra .toast{bottom:calc(var(--barra-altura) + 16px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- Minha área ---------- */
 .agendamento-card{background:#fff;border:1px solid var(--borda);border-radius:var(--raio);padding:18px;margin-bottom:14px;box-shadow:0 4px 16px rgba(34,23,19,.05)}
@@ -440,7 +466,6 @@ body.com-barra{padding-bottom:128px}
 
 @media (max-width:560px){
   .painel-passo,.painel-secao{padding:16px}
-  .topo__nav{margin-left:0}
   .resumo dl{grid-template-columns:1fr}
   .resumo dd{text-align:left;margin-bottom:6px}
   .ficha-fotos{grid-template-columns:1fr}
