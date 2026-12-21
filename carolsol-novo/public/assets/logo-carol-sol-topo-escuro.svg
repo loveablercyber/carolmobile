@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" role="img" aria-label="Carol Sol">
+  <!-- Logomarca oficial Carol Sol (fundo claro) — elementos do app-icon.svg
+       oficial (monograma CS + CAROL SOL), fundo transparente, sem redesenho. -->
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#c98568" stroke-width="2.5"/>
+  <text x="32" y="41" fill="#3a2721" font-family="Georgia,'Playfair Display',serif" font-size="25" text-anchor="middle">CS</text>
+  <text x="74" y="31" fill="#221713" font-family="Georgia,'Playfair Display',serif" font-size="24" letter-spacing="2">CAROL SOL</text>
+  <text x="75" y="50" fill="#9c5a3c" font-family="Arial,'Jost',sans-serif" font-size="10.5" letter-spacing="3.2">MEGA HAIR · BAURU</text>
+</svg>

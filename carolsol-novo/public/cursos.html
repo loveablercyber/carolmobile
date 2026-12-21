@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cursos — Invisible Academy · Carol Sol</title>
+<meta name="description" content="Cursos de mega hair da Invisible Academy: métodos clássicos, fita invisible, micro link, colorimetria e gestão. Preço, carga horária e grade visíveis. Certificado ao concluir.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/cursos" aria-label="Invisible Academy — início">
+      <img class="topo__logo topo__logo--cursos" src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="214" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Salão</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/cursos" class="ativo" aria-current="page">Cursos</a>
+      <a href="/elo">Projeto Elo</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="academy-hero">
+    <div class="container">
+      <h1>Aprenda mega hair com quem vive dele</h1>
+      <p>Formação prática da Invisible Academy, com a Carol Sol: preço, carga horária e grade completos aqui na vitrine — sem precisar entrar no curso para descobrir. Matrícula rápida com nome e WhatsApp, certificado ao concluir e acesso pelo mesmo login da sua área.</p>
+      <div class="hero__cta" style="max-width:520px">
+        <a class="btn btn--claro btn--grande" href="#vitrine-cursos">Ver os cursos</a>
+      </div>
+      <p class="hero__prova">Certificado com verificação pública · Aula de demonstração gratuita em cada curso</p>
+    </div>
+  </section>
+
+  <section class="secao" id="vitrine-cursos" aria-labelledby="titulo-cursos">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-cursos">Nossos cursos</h2>
+      <p class="secao__sub">Toque em um curso para ver a grade completa, as aulas de demonstração e se matricular.</p>
+      <div id="cursos-erro"></div>
+      <div id="cursos-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando cursos…</span></div></div>
+      <p class="aviso-ilustrativo">As fotos dos cursos são ilustrativas nesta fase de teste e serão substituídas pelas fotos reais conferidas pela Carol. Preços, cargas horárias e grades são os exibidos em cada curso.</p>
+    </div>
+  </section>
+
+  <section class="secao secao--creme" aria-labelledby="titulo-como-funciona">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-como-funciona">Como funciona</h2>
+      <div class="grade-cards">
+        <article class="card">
+          <h3>1 · Matricule-se em minutos</h3>
+          <p class="texto-suave">Nome e WhatsApp, sem senha longa. Você pode incluir o kit de materiais da loja na mesma matrícula.</p>
+        </article>
+        <article class="card">
+          <h3>2 · Estude no seu tempo</h3>
+          <p class="texto-suave">Aulas em vídeo e texto, com progresso salvo: continue de onde parou, pelo celular.</p>
+        </article>
+        <article class="card">
+          <h3>3 · Receba seu certificado</h3>
+          <p class="texto-suave">Ao concluir todas as aulas, o certificado é emitido automaticamente, com código de verificação pública.</p>
+        </article>
+      </div>
+      <p class="texto-centro mt-3"><a class="btn btn--marrom" href="/minha-area">Já sou aluna — entrar na minha área</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__marca">
+        <img src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="190" style="width:190px;height:auto">
+        <h3>Invisible Academy</h3>
+        <p>Escola de mega hair da Carol Sol — Bauru/SP.</p>
+      </div>
+      <div>
+        <h3>Cursos</h3>
+        <ul>
+          <li><a href="/cursos">Todos os cursos</a></li>
+          <li><a href="/minha-area">Área da aluna</a></li>
+          <li><a href="/loja">Sol Hair Closet — loja</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fale com a gente</h3>
+        <ul>
+          <li><a href="#" data-whats data-whats-texto="Olá, Carol! Quero saber sobre os cursos da Invisible Academy.">WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></li>
+          <li><a href="/">Salão Carol Sol</a></li>
+          <li><a href="/elo">Projeto Elo</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rodape__base">© <span id="ano">2026</span> Invisible Academy · Carol Sol — Bauru/SP.</div>
+  </div>
+</footer>
+
+<a class="whats-flutuante" href="#" data-whats data-whats-texto="Olá, Carol! Quero saber sobre os cursos da Invisible Academy." aria-label="Falar com a Carol Sol no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.4c1.7.9 3.7 1.4 5.8 1.4 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm5.9 16.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+</a>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/cursos.js?v=20261221e"></script>
+</body>
+</html>

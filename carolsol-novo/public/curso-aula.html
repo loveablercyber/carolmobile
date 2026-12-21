@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula — Invisible Academy · Carol Sol</title>
+<meta name="description" content="Assista à aula, acompanhe seu progresso e avance no curso da Invisible Academy.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/cursos" aria-label="Invisible Academy — início">
+      <img class="topo__logo topo__logo--cursos" src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="214" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Salão</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/cursos" class="ativo" aria-current="page">Cursos</a>
+      <a href="/elo">Projeto Elo</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div id="aula-carregando"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando a aula…</span></div></div>
+  <div id="aula-conteudo" class="oculto">
+    <p class="mt-2"><a href="#" id="aula-voltar-curso">← Voltar ao curso</a></p>
+    <div class="aula-grade">
+      <div>
+        <p class="texto-suave" id="aula-curso-nome"></p>
+        <h1 id="aula-titulo" style="font-size:clamp(1.6rem,5vw,2.3rem)"></h1>
+        <p id="aula-meta"></p>
+        <div id="aula-video"></div>
+        <div id="aula-texto" class="mt-2"></div>
+        <div id="aula-acoes" class="mt-2"></div>
+        <div id="aula-certificado"></div>
+      </div>
+      <aside aria-labelledby="titulo-navegacao">
+        <h2 id="titulo-navegacao" style="font-size:1.3rem">Aulas do curso</h2>
+        <div id="aula-progresso"></div>
+        <div id="aula-navegacao"></div>
+      </aside>
+    </div>
+  </div>
+  <div id="aula-erro"></div>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__base" style="border-top:none;margin-top:0">© <span id="ano">2026</span> Invisible Academy · Carol Sol — Bauru/SP. <a href="/minha-area">Minha área</a> · <a href="/cursos">Cursos</a></div>
+  </div>
+</footer>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/curso-aula.js?v=20261221e"></script>
+</body>
+</html>

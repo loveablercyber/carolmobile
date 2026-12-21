@@ -12,6 +12,9 @@ export async function migrar() {
   const client = await pool.connect();
   try {
     await client.query('begin');
+    // Serializa migrações concorrentes (dois boots/deploys ao mesmo tempo):
+    // sem isto, DDLs simultâneos podem gerar deadlock/corrida de catálogo.
+    await client.query('select pg_advisory_xact_lock($1)', [20261221]);
     await client.query(sql);
     await client.query('commit');
     const tabelas = await client.query(

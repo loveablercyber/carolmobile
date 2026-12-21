@@ -9,6 +9,7 @@ import { verificarSenha, hashSenha, criarSessaoAdmin, exigirAdmin } from './auth
 import { criarAgendamento, remarcarAgendamento, cancelarAgendamento, aprovarAvaliacao } from './agenda.js';
 import { agendarPosAtendimento, processarFilaLembretes } from './lembretes.js';
 import { enviarMensagemWhatsApp } from './whatsapp.js';
+import { baixarEstoqueMaterial } from './loja.js';
 import {
   normalizarTelefone, emailValido, dataLocalDe, somarDias, dataValida,
   instanteDeDataHoraLocal, ErroApi,
@@ -114,12 +115,28 @@ export async function adminConcluir(req, id, corpo = {}) {
     const fotoAntes = corpo.foto_antes ? await salvarFotoBase64(corpo.foto_antes) : null;
     const fotoDepois = corpo.foto_depois ? await salvarFotoBase64(corpo.foto_depois) : null;
 
+    // Etapa 4: combo com material da loja baixa o estoque ao concluir.
+    // Sem estoque suficiente, a conclusão é barrada com mensagem clara
+    // (ajuste o estoque no painel e conclua de novo) — nunca baixa em silêncio.
+    let material = null;
+    if (servico.material_produto_id) {
+      material = await baixarEstoqueMaterial(client, {
+        produtoId: servico.material_produto_id,
+        varianteId: servico.material_variante_id ?? null,
+        quantidade: servico.material_qtd ?? 1,
+        motivo: `Material do combo ${servico.nome} — atendimento de ${cliente.nome}`,
+      });
+      await registrarEvento('material_baixado', agendamento.id, {
+        servico: servico.codigo, ...material,
+      }, client);
+    }
+
     const ficha = (await client.query(
       `insert into fichas (cliente_id, agendamento_id, servico_nome, detalhes, foto_antes_url, foto_depois_url,
                            consentimento_foto, orientacoes, garantia_ate, retorno_em)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
       [cliente.id, agendamento.id, agendamento.snapshot?.servico?.nome ?? servico.nome,
-       JSON.stringify({ snapshot: agendamento.snapshot, observacoes: corpo.observacoes ?? null }),
+       JSON.stringify({ snapshot: agendamento.snapshot, observacoes: corpo.observacoes ?? null, material }),
        fotoAntes, fotoDepois, corpo.consentimento_foto === true,
        corpo.orientacoes ?? null,
        somarDias(dataAtendimento, garantiaDias),
@@ -130,7 +147,7 @@ export async function adminConcluir(req, id, corpo = {}) {
 
     await agendarPosAtendimento({ agendamento: atualizado, ficha, cliente, config }, client);
     await registrarEvento('atendimento_concluido', agendamento.id, { ficha_id: ficha.id }, client);
-    return { agendamento: atualizado, ficha };
+    return { agendamento: atualizado, ficha, material };
   });
 }
 
@@ -193,12 +210,15 @@ export async function adminListarServicos(req) {
   const grades = ids.length ? (await query('select * from grade_precos where servico_id = any($1)', [ids])).rows : [];
   const ajustes = ids.length ? (await query('select * from ajustes where servico_id = any($1) order by ordem', [ids])).rows : [];
   const ligacoes = ids.length ? (await query('select * from servico_opcionais where servico_id = any($1) order by ordem', [ids])).rows : [];
+  const recomendados = ids.length
+    ? (await query('select * from servico_produtos_recomendados where servico_id = any($1) order by ordem', [ids])).rows : [];
   return {
     servicos: servicos.map((s) => ({
       ...s,
       grade: grades.filter((g) => g.servico_id === s.id),
       ajustes: ajustes.filter((a) => a.servico_id === s.id),
       opcionais_ids: ligacoes.filter((l) => l.servico_id === s.id).map((l) => l.opcional_id),
+      produtos_recomendados_ids: recomendados.filter((r) => r.servico_id === s.id).map((r) => r.produto_id),
     })),
   };
 }
@@ -215,6 +235,10 @@ function validarServico(corpo) {
   if (corpo.preco_base != null && corpo.preco_base !== '' && !(Number(corpo.preco_base) >= 0)) {
     throw new ErroApi('Preço base inválido.');
   }
+  const materialQtd = Number(corpo.material_qtd ?? 1);
+  if (!Number.isInteger(materialQtd) || materialQtd < 1 || materialQtd > 99) {
+    throw new ErroApi('Quantidade do material vinculado: de 1 a 99.');
+  }
   return {
     nome, categoria_id: corpo.categoria_id,
     descricao: corpo.descricao ?? null, foto_url: corpo.foto_url ?? null,
@@ -226,6 +250,9 @@ function validarServico(corpo) {
     garantia_dias: corpo.garantia_dias == null ? 30 : Number(corpo.garantia_dias),
     mostrar_site: corpo.mostrar_site !== false, mostrar_whatsapp: corpo.mostrar_whatsapp !== false,
     ativo: corpo.ativo !== false, ordem: Number(corpo.ordem) || 0,
+    material_produto_id: corpo.material_produto_id || null,
+    material_variante_id: corpo.material_produto_id ? (corpo.material_variante_id || null) : null,
+    material_qtd: materialQtd,
   };
 }
 
@@ -234,16 +261,29 @@ export async function adminSalvarServico(req, corpo, id = null) {
   await exigirAdmin(req);
   const dados = validarServico(corpo);
   return transacao(async (client) => {
+    if (dados.material_produto_id) {
+      const produto = (await client.query(
+        'select id from loja_produtos where id = $1', [dados.material_produto_id])).rows[0];
+      if (!produto) throw new ErroApi('Produto de material vinculado não encontrado.', 404);
+      if (dados.material_variante_id) {
+        const variante = (await client.query(
+          'select id from loja_variantes where id = $1 and produto_id = $2',
+          [dados.material_variante_id, dados.material_produto_id])).rows[0];
+        if (!variante) throw new ErroApi('Variante do material não pertence ao produto escolhido.', 404);
+      }
+    }
     let servico;
     if (id) {
       const r = await client.query(
         `update servicos set categoria_id=$1, nome=$2, descricao=$3, foto_url=$4, preco_base=$5, preco_tipo=$6,
            duracao_min=$7, sinal_tipo=$8, sinal_valor=$9, precisa_avaliacao=$10, retorno_dias=$11, garantia_dias=$12,
-           mostrar_site=$13, mostrar_whatsapp=$14, ativo=$15, ordem=$16, atualizado_em=now()
-         where id=$17 returning *`,
+           mostrar_site=$13, mostrar_whatsapp=$14, ativo=$15, ordem=$16,
+           material_produto_id=$17, material_variante_id=$18, material_qtd=$19, atualizado_em=now()
+         where id=$20 returning *`,
         [dados.categoria_id, dados.nome, dados.descricao, dados.foto_url, dados.preco_base, dados.preco_tipo,
          dados.duracao_min, dados.sinal_tipo, dados.sinal_valor, dados.precisa_avaliacao, dados.retorno_dias,
-         dados.garantia_dias, dados.mostrar_site, dados.mostrar_whatsapp, dados.ativo, dados.ordem, id]);
+         dados.garantia_dias, dados.mostrar_site, dados.mostrar_whatsapp, dados.ativo, dados.ordem,
+         dados.material_produto_id, dados.material_variante_id, dados.material_qtd, id]);
       servico = r.rows[0];
       if (!servico) throw new ErroApi('Serviço não encontrado.', 404);
     } else {
@@ -252,11 +292,13 @@ export async function adminSalvarServico(req, corpo, id = null) {
       try {
         r = await client.query(
           `insert into servicos (codigo, categoria_id, nome, descricao, foto_url, preco_base, preco_tipo, duracao_min,
-             sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, mostrar_site, mostrar_whatsapp, ativo, ordem)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning *`,
+             sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, mostrar_site, mostrar_whatsapp, ativo, ordem,
+             material_produto_id, material_variante_id, material_qtd)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) returning *`,
           [codigo, dados.categoria_id, dados.nome, dados.descricao, dados.foto_url, dados.preco_base, dados.preco_tipo,
            dados.duracao_min, dados.sinal_tipo, dados.sinal_valor, dados.precisa_avaliacao, dados.retorno_dias,
-           dados.garantia_dias, dados.mostrar_site, dados.mostrar_whatsapp, dados.ativo, dados.ordem]);
+           dados.garantia_dias, dados.mostrar_site, dados.mostrar_whatsapp, dados.ativo, dados.ordem,
+           dados.material_produto_id, dados.material_variante_id, dados.material_qtd]);
       } catch (err) {
         if (err.code === '23505') throw new ErroApi('Já existe um serviço com esse nome/código. Altere o nome ou edite o existente.');
         throw err;
@@ -289,13 +331,26 @@ export async function adminSalvarServico(req, corpo, id = null) {
            ajuste.duracao_min ? Number(ajuste.duracao_min) : null, ordem++]);
       }
     }
-    if (Array.isArray(corpo.opcionais_ids)) {
+    const opcionaisIds = Array.isArray(corpo.opcionais_ids) ? corpo.opcionais_ids
+      : (Array.isArray(corpo.opcionais) ? corpo.opcionais : null);
+    if (opcionaisIds) {
       await client.query('delete from servico_opcionais where servico_id = $1', [servico.id]);
       let ordem = 0;
-      for (const opcionalId of corpo.opcionais_ids) {
+      for (const opcionalId of opcionaisIds) {
         await client.query(
           'insert into servico_opcionais (servico_id, opcional_id, ordem) values ($1,$2,$3) on conflict do nothing',
           [servico.id, opcionalId, ordem++]);
+      }
+    }
+    if (Array.isArray(corpo.produtos_recomendados_ids)) {
+      await client.query('delete from servico_produtos_recomendados where servico_id = $1', [servico.id]);
+      let ordem = 0;
+      for (const produtoId of corpo.produtos_recomendados_ids.slice(0, 4)) {
+        const produto = (await client.query('select id from loja_produtos where id = $1', [produtoId])).rows[0];
+        if (!produto) throw new ErroApi('Um dos produtos recomendados não foi encontrado.', 404);
+        await client.query(
+          'insert into servico_produtos_recomendados (servico_id, produto_id, ordem) values ($1,$2,$3) on conflict do nothing',
+          [servico.id, produtoId, ordem++]);
       }
     }
     await registrarEvento('admin_servico_salvo', servico.id, { codigo: servico.codigo }, client);
@@ -311,12 +366,14 @@ export async function adminDuplicarServico(req, id) {
     const codigo = `${original.codigo}-copia-${Date.now().toString(36)}`;
     const copia = (await client.query(
       `insert into servicos (codigo, categoria_id, nome, descricao, foto_url, preco_base, preco_tipo, duracao_min,
-         sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, mostrar_site, mostrar_whatsapp, ativo, ordem)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,false,$16) returning *`,
+         sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, mostrar_site, mostrar_whatsapp, ativo, ordem,
+         material_produto_id, material_variante_id, material_qtd)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,false,$16,$17,$18,$19) returning *`,
       [codigo, original.categoria_id, `${original.nome} (cópia)`, original.descricao, original.foto_url,
        original.preco_base, original.preco_tipo, original.duracao_min, original.sinal_tipo, original.sinal_valor,
        original.precisa_avaliacao, original.retorno_dias, original.garantia_dias, original.mostrar_site,
-       original.mostrar_whatsapp, original.ordem])).rows[0];
+       original.mostrar_whatsapp, original.ordem,
+       original.material_produto_id ?? null, original.material_variante_id ?? null, original.material_qtd ?? 1])).rows[0];
     await client.query(
       `insert into grade_precos (servico_id, comprimento, gramas, preco)
        select $1, comprimento, gramas, preco from grade_precos where servico_id = $2`, [copia.id, id]);
@@ -326,6 +383,9 @@ export async function adminDuplicarServico(req, id) {
     await client.query(
       `insert into servico_opcionais (servico_id, opcional_id, ordem)
        select $1, opcional_id, ordem from servico_opcionais where servico_id = $2`, [copia.id, id]);
+    await client.query(
+      `insert into servico_produtos_recomendados (servico_id, produto_id, ordem, ativo)
+       select $1, produto_id, ordem, ativo from servico_produtos_recomendados where servico_id = $2`, [copia.id, id]);
     return { servico: copia };
   });
 }

@@ -189,11 +189,13 @@
   function bool(v) { return v === true || v === 1 || v === "true" || v === "t"; }
 
   function normAjuste(a) {
+    var dur = a.duracao_min != null ? a.duracao_min : a.duracao;
     return {
       id: a.id,
       rotulo: a.rotulo || a.nome || a.descricao || "",
       preco: num(a.preco != null ? a.preco : a.valor),
-      duracao_min: num(a.duracao_min != null ? a.duracao_min : a.duracao),
+      /* null = mantém a duração base (o servidor substitui só quando há valor) */
+      duracao_min: dur == null ? null : num(dur),
       ordem: num(a.ordem)
     };
   }

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Óleo Reparador Capilar 60ml">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c5a3c"/><stop offset="1" stop-color="#221713"/></linearGradient></defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <g fill="none" stroke="#f8efe8" stroke-width="10" stroke-linecap="round" opacity="0.85">
+    <path d="M330 120 C 300 380, 380 560, 320 880"/>
+    <path d="M400 110 C 380 400, 450 580, 395 890"/>
+    <path d="M470 120 C 455 380, 520 560, 470 880"/>
+  </g>
+  <circle cx="400" cy="150" r="46" fill="none" stroke="#f8efe8" stroke-width="8"/>
+  <text x="400" y="760" text-anchor="middle" font-family="Georgia,serif" font-size="54" font-weight="700" fill="#f8efe8">Óleo Reparador</text>
+  <text x="400" y="822" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#f8efe8">Capilar 60ml</text>
+  <text x="400" y="920" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" letter-spacing="4" fill="#ecd9cc">SOL HAIR CLOSET</text>
+</svg>

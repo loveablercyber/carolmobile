@@ -21,10 +21,26 @@ test('migrate + seed + agendamento + conflito de agenda', opcoes, async () => {
   const { criarPixSinal, confirmarPagamentoSimulado } = await import('../server/pagamentos.js');
   const { somarDias, dataLocalDe } = await import('../server/util.js');
 
+  // Arquivos de integração rodam em paralelo no mesmo banco: migrate/seed
+  // simultâneos podem gerar deadlock/corrida de DDL — tenta de novo.
+  async function migrarESeedComRetry() {
+    for (let tentativa = 1; tentativa <= 6; tentativa++) {
+      try {
+        await migrar();
+        await seed();
+        await seed(); // idempotência: segunda rodada não duplica
+        return;
+      } catch (err) {
+        const corrida = err.code === '40P01' || err.code === '23505' || err.code === '42P07'
+          || /deadlock|already exists/i.test(err.message ?? '');
+        if (!corrida || tentativa === 6) throw err;
+        await new Promise((r) => setTimeout(r, 400 * tentativa));
+      }
+    }
+  }
+
   try {
-    await migrar();
-    await seed();
-    await seed(); // idempotência: segunda rodada não duplica
+    await migrarESeedComRetry();
 
     const servicos = await queryUm('select count(*)::int as total from servicos');
     assert.ok(servicos.total >= 20, `esperado ao menos 20 serviços do seed, veio ${servicos.total}`);

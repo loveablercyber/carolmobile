@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finalizar compra — Sol Hair Closet · Carol Sol</title>
+<meta name="description" content="Finalize sua compra na Sol Hair Closet: identificação, endereço, cupom e Pix com 5% de desconto.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/loja" aria-label="Sol Hair Closet — início">
+      <img class="topo__logo topo__logo--loja" src="/assets/sol-hair-closet-logo-transparent.png" alt="Sol Hair Closet" width="110" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/loja">Loja</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+    <button type="button" class="btn-sacola" data-abrir-sacola aria-label="Abrir sacola de compras">
+      Sacola <span class="sacola-contador oculto" data-sacola-contador>0</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <h1 style="font-size:clamp(1.8rem,5vw,2.5rem);margin-top:26px">Finalizar compra</h1>
+  <p class="secao__sub">Sem criar senha: seu perfil é criado com nome e WhatsApp, e você acompanha o pedido em Minha área.</p>
+  <div id="checkout-erro"></div>
+  <div id="checkout-conteudo"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Conferindo sua sacola…</span></div></div>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__base" style="border-top:none;margin-top:0">© <span id="ano">2026</span> Sol Hair Closet · Carol Sol — Bauru/SP. Compra segura com acompanhamento do pedido.</div>
+  </div>
+</footer>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/sacola.js?v=20261221e"></script>
+<script src="/js/loja-checkout.js?v=20261221e"></script>
+</body>
+</html>

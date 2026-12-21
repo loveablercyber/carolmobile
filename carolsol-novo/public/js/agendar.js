@@ -28,7 +28,13 @@
     agendamento: null,
     sinalInfo: null,
     enviando: false,
-    pixAberto: false
+    pixAberto: false,
+    beneficio: "auto", /* auto | assinatura | pacote | nenhum */
+    beneficiosInfo: null,
+    cotacaoBeneficio: null,
+    recomendados: null,
+    pedidoProdutos: null,
+    esperaPeriodo: "qualquer"
   };
 
   var elConteudo = CS.$("#conteudo-passo");
@@ -69,11 +75,13 @@
       if (sel && sel.ajusteId != null) {
         aj = o.ajustes.filter(function (x) { return String(x.id) === String(sel.ajusteId); })[0] || null;
       }
+      /* Igual ao servidor (server/precos.js): o ajuste do opcional SUBSTITUI
+         preço e duração base — nunca soma por cima. */
       return {
         opcional: o,
         ajuste: aj,
-        preco: o.preco + (aj ? aj.preco : 0),
-        duracao: o.duracao_min + (aj ? aj.duracao_min : 0)
+        preco: aj ? aj.preco : o.preco,
+        duracao: aj ? (aj.duracao_min || 0) : o.duracao_min
       };
     });
   }
@@ -85,7 +93,9 @@
     var ops = opcionaisSelecionados();
     var totalOps = ops.reduce(function (acc, x) { return acc + x.preco; }, 0);
     var aj = ajusteServicoSel();
-    var duracao = s.duracao_min + (aj ? aj.duracao_min : 0) + ops.reduce(function (acc, x) { return acc + x.duracao; }, 0);
+    /* Ajuste do serviço com duração própria SUBSTITUI a duração base. */
+    var duracaoBase = aj && aj.duracao_min != null ? aj.duracao_min : s.duracao_min;
+    var duracao = duracaoBase + ops.reduce(function (acc, x) { return acc + x.duracao; }, 0);
     var completo = (base != null || s.tipo_preco === "fixo") && ops.every(function (x) {
       return !x.opcional.ajustes.length || x.ajuste;
     });
@@ -310,7 +320,7 @@
             o.ajustes.map(function (a) {
               var sel = String(selAj) === String(a.id);
               return '<button type="button" class="chip' + (sel ? " selecionado" : "") + '" data-op-ajuste="' + CS.esc(o.id) + ":" + CS.esc(a.id) + '" aria-pressed="' + sel + '">' +
-                CS.esc(a.rotulo) + "<small>+" + CS.fmtBRL(a.preco) + (a.duracao_min ? " · +" + CS.fmtDur(a.duracao_min) : "") + "</small></button>";
+                CS.esc(a.rotulo) + "<small>" + CS.fmtBRL(a.preco) + (a.duracao_min ? " · " + CS.fmtDur(a.duracao_min) : "") + "</small></button>";
             }).join("") + "</div>" +
             (selAj == null ? '<p class="erro-campo" style="color:var(--erro)">Escolha uma opção para continuar.</p>' : "") + "</div>";
         }
@@ -419,7 +429,21 @@
     CS.api(url).then(function (raw) {
       var slots = CS.normSlots(raw, estado.dataISO);
       if (!slots.length) {
-        el.innerHTML = '<div class="vazio">Não há horários livres neste dia para este atendimento. Tente outro dia.</div>';
+        el.innerHTML = '<div class="vazio">Não há horários livres neste dia para este atendimento. Tente outro dia — ou entre na lista de espera:</div>' +
+          '<div class="resumo" style="margin-top:14px"><h3>Lista de espera</h3>' +
+          '<p class="texto-suave">Se alguém cancelar um horário compatível, a vaga fica reservada para você por 2 horas na sua área.</p>' +
+          '<div class="campo"><label for="espera-nome">Seu nome</label>' +
+          '<input type="text" id="espera-nome" autocomplete="name" value="' + CS.esc(estado.nome) + '"></div>' +
+          '<div class="campo"><label for="espera-telefone">WhatsApp (com DDD)</label>' +
+          '<input type="tel" id="espera-telefone" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999" value="' + CS.esc(estado.telefone) + '"></div>' +
+          '<p class="grupo-rotulo">Horário preferido</p><div class="chips" role="group" aria-label="Período preferido">' +
+          [["qualquer", "Qualquer"], ["manha", "Manhã"], ["tarde", "Tarde"], ["noite", "Noite"]].map(function (p) {
+            var sel = estado.esperaPeriodo === p[0];
+            return '<button type="button" class="chip' + (sel ? " selecionado" : "") + '" data-espera-periodo="' + p[0] + '" aria-pressed="' + sel + '">' + p[1] + "</button>";
+          }).join("") + "</div>" +
+          '<div id="espera-erro"></div>' +
+          '<button type="button" class="btn btn--bloco" id="btn-espera">Entrar na lista de espera</button></div>';
+        ligarEspera(el);
         return;
       }
       el.innerHTML = '<div class="chips" role="group" aria-labelledby="rot-horario">' + slots.map(function (sl) {
@@ -439,6 +463,52 @@
     }).catch(function (e) {
       el.innerHTML = CS.erroHTML(e.message, true);
       CS.ligarRetry(el, carregarSlots);
+    });
+  }
+
+  function ligarEspera(el) {
+    CS.$$("[data-espera-periodo]", el).forEach(function (b) {
+      b.addEventListener("click", function () {
+        estado.esperaPeriodo = b.getAttribute("data-espera-periodo");
+        CS.$$("[data-espera-periodo]", el).forEach(function (x) {
+          var sel = x === b;
+          x.classList.toggle("selecionado", sel);
+          x.setAttribute("aria-pressed", sel);
+        });
+      });
+    });
+    var btn = CS.$("#btn-espera", el);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var nome = CS.$("#espera-nome", el).value.trim();
+      var telefone = CS.telDigitos(CS.$("#espera-telefone", el).value);
+      var erroEl = CS.$("#espera-erro", el);
+      if (nome.length < 2 || (telefone.length !== 12 && telefone.length !== 13)) {
+        erroEl.innerHTML = CS.erroHTML("Informe nome e WhatsApp com DDD para entrar na espera.", false);
+        return;
+      }
+      estado.nome = nome;
+      estado.telefone = CS.$("#espera-telefone", el).value;
+      btn.disabled = true;
+      btn.textContent = "Entrando…";
+      var p = payloadAgendamento();
+      CS.api("/api/receita/espera", {
+        method: "POST",
+        body: {
+          nome: nome, telefone: telefone, servico_id: estado.servico.id,
+          grade: p.grade || null, ajuste_id: p.ajuste_id || null, opcionais: p.opcionais,
+          periodo_preferencia: estado.esperaPeriodo, data_preferencia: estado.dataISO
+        }
+      }).then(function (resp) {
+        el.innerHTML = '<div class="alerta alerta--ok" role="status"><strong>Você está na lista de espera!</strong> ' +
+          CS.esc(resp.mensagem || "Se abrir um horário compatível, avisamos você.") + "</div>" +
+          '<p><a class="btn btn--bloco" href="/minha-area">Ver minha área</a></p>' +
+          '<p class="texto-suave">Você também pode escolher outro dia acima para agendar agora.</p>';
+      }).catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = "Entrar na lista de espera";
+        erroEl.innerHTML = CS.erroHTML(e.message, false);
+      });
     });
   }
 
@@ -501,15 +571,83 @@
       '<div class="campo"><label for="campo-telefone">WhatsApp (com DDD)</label>' +
       '<input type="tel" id="campo-telefone" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999" value="' + CS.esc(estado.telefone) + '">' +
       '<p class="ajuda">É para este número que enviamos a confirmação e os lembretes.</p></div>' +
+      '<div id="area-beneficio"></div>' +
       resumoHTML() + avisoSinal +
       '<div id="area-pix"></div></section>';
 
     var nomeEl = CS.$("#campo-nome"), telEl = CS.$("#campo-telefone");
     nomeEl.addEventListener("input", function () { estado.nome = nomeEl.value; atualizarBarra(); });
+    var timerBeneficio = null;
     telEl.addEventListener("input", function () {
       telEl.value = CS.mascaraTelefone(telEl.value);
       estado.telefone = telEl.value;
       atualizarBarra();
+      clearTimeout(timerBeneficio);
+      timerBeneficio = setTimeout(carregarBeneficios, 500);
+    });
+    carregarBeneficios();
+  }
+
+  /* Benefícios do plano/pacote: cotação no servidor com o telefone (sem consumir). */
+  function carregarBeneficios() {
+    var area = CS.$("#area-beneficio");
+    if (!area || !estado.servico || estado.servico.precisa_avaliacao) return;
+    var tel = CS.telDigitos(estado.telefone);
+    if (tel.length !== 12 && tel.length !== 13) { area.innerHTML = ""; return; }
+    var p = payloadAgendamento();
+    CS.api("/api/cotacao", {
+      method: "POST",
+      body: {
+        servico_id: estado.servico.id, grade: p.grade || null, ajuste_id: p.ajuste_id || null,
+        opcionais: p.opcionais, telefone: tel, beneficio: estado.beneficio
+      }
+    }).then(function (resp) {
+      estado.beneficiosInfo = resp.beneficios || null;
+      estado.cotacaoBeneficio = resp.com_beneficio || null;
+      renderBeneficios();
+    }).catch(function () { /* benefício é refinamento; o agendamento segue */ });
+  }
+
+  function renderBeneficios() {
+    var area = CS.$("#area-beneficio");
+    if (!area) return;
+    var b = estado.beneficiosInfo;
+    if (!b || (!b.assinatura && !b.pacote)) { area.innerHTML = ""; return; }
+    var temCredito = b.assinatura && b.assinatura.credito && b.assinatura.credito.restantes > 0;
+    var temPacote = b.pacote && b.pacote.restantes > 0;
+    var temDesconto = b.assinatura && b.assinatura.vigente && b.assinatura.desconto_extras_pct > 0;
+    if (!temCredito && !temPacote && !temDesconto) {
+      area.innerHTML = b.assinatura && b.assinatura.status === "inadimplente"
+        ? '<div class="alerta alerta--aviso">Seu plano está com a mensalidade pendente: os benefícios ficam pausados até o pagamento. <a href="/minha-area">Pagar na minha área</a></div>'
+        : "";
+      return;
+    }
+    var opcoes = [];
+    if (temCredito) opcoes.push(["assinatura", "Usar crédito do plano " + b.assinatura.plano_nome + " (" + b.assinatura.credito.restantes + " restante(s) neste ciclo)"]);
+    if (temPacote) opcoes.push(["pacote", "Usar saldo do pacote " + b.pacote.pacote_nome + " (" + b.pacote.restantes + " restante(s))"]);
+    if (opcoes.length === 1) opcoes[0][0] = "auto";
+    opcoes.push(["nenhum", "Não usar agora (pagar o valor normal)"]);
+    var cb = estado.cotacaoBeneficio;
+    var totalTxt = cb && estado.beneficio !== "nenhum"
+      ? '<p><strong>Com o benefício, você paga ' + CS.fmtBRL(cb.total) + " no dia" + (cb.sem_sinal ? " — sem sinal" : "") + ".</strong> " +
+        (cb.componentes && cb.componentes.desconto_extras > 0
+          ? "Desconto de " + CS.fmtBRL(cb.componentes.desconto_extras) + " nos extras já incluído. "
+          : "") +
+        "O valor é confirmado pelo sistema ao concluir.</p>"
+      : "";
+    area.innerHTML = '<div class="resumo"><h3>Você tem benefício para este serviço 💛</h3>' +
+      (temDesconto ? '<p class="texto-suave">Seu plano dá ' + b.assinatura.desconto_extras_pct + "% de desconto nos extras (opcionais).</p>" : "") +
+      opcoes.map(function (o) {
+        var sel = estado.beneficio === o[0] || (o[0] === "auto" && (estado.beneficio === "assinatura" || estado.beneficio === "pacote"));
+        return '<label class="check-grande' + (sel ? " selecionado" : "") + '">' +
+          '<input type="radio" name="beneficio" value="' + o[0] + '"' + (sel ? " checked" : "") + ">" +
+          '<span><span class="check-grande__titulo">' + CS.esc(o[1]) + "</span></span></label>";
+      }).join("") + totalTxt + "</div>";
+    CS.$$("input[name=beneficio]", area).forEach(function (input) {
+      input.addEventListener("change", function () {
+        estado.beneficio = input.value;
+        carregarBeneficios();
+      });
     });
   }
 
@@ -526,6 +664,7 @@
     p.opcionais = opcionaisSelecionados().map(function (x) {
       return x.ajuste ? { id: x.opcional.id, ajuste_id: x.ajuste.id } : x.opcional.id;
     });
+    p.beneficio = estado.beneficio;
     return p;
   }
 
@@ -627,18 +766,20 @@
       var b = this;
       b.disabled = true;
       b.textContent = "Verificando…";
-      CS.api("/api/pagamentos/sinal", {
-        method: "POST",
-        body: { agendamento_id: ag.id, confirmar: true, confirmar_simulado: simulado }
-      }).then(function (r2) {
-        var st2 = String((r2 && (r2.status || r2.sinal_status)) || "");
-        if (st2 === "pago" || st2 === "simulado_pago" || simulado) {
-          if (r2 && r2.agendamento) estado.agendamento = r2.agendamento;
-          estado.agendamento.sinal_status = st2 === "pago" || st2 === "simulado_pago" ? st2 : (simulado ? "simulado_pago" : "pago");
+      /* Teste: confirma o Pix simulado pelo pagamento gerado.
+         Produção (SumUp): consulta o status real do agendamento. */
+      var chamada = simulado && resp.pagamento_id
+        ? CS.api("/api/pagamentos/confirmar-teste", { method: "POST", body: { pagamento_id: resp.pagamento_id } })
+        : CS.api("/api/agendamentos/" + encodeURIComponent(ag.id) + "/status");
+      chamada.then(function (r2) {
+        var ag2 = (r2 && r2.agendamento) || r2 || {};
+        var st2 = String(ag2.sinal_status || "");
+        if (st2 === "pago" || st2 === "simulado_pago") {
+          estado.agendamento = Object.assign({}, estado.agendamento, ag2);
           irPara(6);
         } else {
           b.disabled = false;
-          b.textContent = "Já paguei";
+          b.textContent = simulado ? "Confirmar pagamento (teste)" : "Já paguei";
           CS.toast("Pagamento ainda não confirmado. Aguarde alguns segundos e tente de novo.", "erro");
         }
       }).catch(function (e) {
@@ -683,6 +824,12 @@
     if (inicio) linhas.push(["Data e hora", CS.fmtDataHora(inicio)]);
     if (ag.duracao_min != null) linhas.push(["Tempo estimado", CS.fmtDur(ag.duracao_min)]);
     if (sinalTxt) linhas.push(["Sinal", sinalTxt]);
+    var beneficioSnap = ag.snapshot && ag.snapshot.beneficio;
+    if (beneficioSnap && beneficioSnap.rotulo) {
+      linhas.push(["Benefício aplicado", beneficioSnap.rotulo + " (serviço coberto, sem sinal)"]);
+    } else if (beneficioSnap && beneficioSnap.tipo === "assinatura_desconto") {
+      linhas.push(["Benefício aplicado", "Desconto do plano nos extras"]);
+    }
 
     elConteudo.innerHTML =
       '<section class="painel-passo texto-centro"><div class="sucesso-icone" aria-hidden="true">✓</div>' +
@@ -692,11 +839,95 @@
       linhas.map(function (l) { return "<dt>" + CS.esc(l[0]) + "</dt><dd>" + CS.esc(l[1]) + "</dd>"; }).join("") +
       (total != null ? '<dt class="resumo__total">Total</dt><dd class="resumo__total">' + CS.fmtBRL(total) + "</dd>" : "") +
       "</dl></div>" +
+      '<div id="area-recomendados" style="text-align:left"></div>' +
       "<h3>Mensagem para a Carol</h3>" +
       '<div class="previa-whats" style="text-align:left">' + CS.esc(textoWhatsConfirmacao()) + "</div>" +
       '<p><a class="btn btn--bloco" href="' + CS.esc(CS.whatsLink(textoWhatsConfirmacao())) + '" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></p>' +
       '<p><a class="btn btn--contorno btn--bloco" href="/minha-area">Ver minha área</a></p>' +
       '<p><a class="btn btn--contorno btn--bloco" href="/agendar">Agendar outro horário</a></p></section>';
+    carregarRecomendados();
+  }
+
+  /* Produto de cuidado na confirmação: retirar no salão no dia, Pix separado. */
+  function carregarRecomendados() {
+    var area = CS.$("#area-recomendados");
+    if (!area || !estado.servico || !estado.agendamento || !estado.agendamento.id) return;
+    CS.api("/api/receita/recomendados?servico_id=" + encodeURIComponent(estado.servico.id) +
+      "&agendamento_id=" + encodeURIComponent(estado.agendamento.id)).then(function (resp) {
+      estado.recomendados = resp.produtos || [];
+      if (!estado.recomendados.length) { area.innerHTML = ""; return; }
+      area.innerHTML = '<div class="resumo"><h3>Cuide do seu mega hair em casa 💛</h3>' +
+        '<p class="texto-suave">A Carol recomenda para este serviço. Adicione agora e retire no salão no dia do atendimento, sem frete.</p>' +
+        estado.recomendados.map(function (p) {
+          var variantes = (p.variantes || []).filter(function (v) { return v.disponivel; });
+          var selectVar = variantes.length
+            ? '<div class="campo"><label for="rec-var-' + CS.esc(p.id) + '">Opção</label><select id="rec-var-' + CS.esc(p.id) + '">' +
+              variantes.map(function (v) {
+                return '<option value="' + CS.esc(v.id) + '">' + CS.esc(v.nome) + " — " + CS.fmtBRL(v.preco) + "</option>";
+              }).join("") + "</select></div>"
+            : "";
+          return '<div class="card" style="margin-bottom:12px">' +
+            (p.foto ? '<div class="card__foto"><img src="' + CS.esc(p.foto) + '" alt="' + CS.esc(p.nome) + '" loading="lazy"></div>' : "") +
+            "<h3>" + CS.esc(p.nome) + "</h3>" +
+            (p.descricao ? '<p class="texto-suave">' + CS.esc(p.descricao) + "</p>" : "") +
+            '<p class="card__preco">' + CS.fmtBRL(p.preco_a_partir_de) + ' <small>no Pix: ' + CS.fmtBRL(p.preco_pix) + "</small></p>" +
+            selectVar +
+            '<label class="check-grande"><input type="checkbox" data-recomendado="' + CS.esc(p.id) + '">' +
+            '<span><span class="check-grande__titulo">Adicionar e retirar no salão</span></span></label></div>';
+        }).join("") +
+        '<div id="recomendados-erro"></div><div id="recomendados-pix"></div>' +
+        '<button type="button" class="btn btn--bloco" id="btn-recomendados">Adicionar selecionados</button>' +
+        '<p class="texto-suave">O pagamento dos produtos é um Pix separado do sinal, com 5% de desconto.</p></div>';
+      CS.$("#btn-recomendados").addEventListener("click", aceitarRecomendados);
+    }).catch(function () { area.innerHTML = ""; });
+  }
+
+  function aceitarRecomendados() {
+    var itens = CS.$$("[data-recomendado]:checked").map(function (input) {
+      var produtoId = input.getAttribute("data-recomendado");
+      var sel = CS.$("#rec-var-" + produtoId);
+      return { produto_id: produtoId, variante_id: sel ? sel.value : null, quantidade: 1 };
+    });
+    var erroEl = CS.$("#recomendados-erro");
+    if (!itens.length) {
+      erroEl.innerHTML = CS.erroHTML("Marque ao menos um produto para adicionar.", false);
+      return;
+    }
+    var btn = CS.$("#btn-recomendados");
+    btn.disabled = true;
+    btn.textContent = "Adicionando…";
+    CS.api("/api/receita/agendamentos/" + encodeURIComponent(estado.agendamento.id) + "/produtos", {
+      method: "POST", body: { itens: itens }
+    }).then(function (resp) {
+      estado.pedidoProdutos = resp.pedido;
+      btn.classList.add("oculto");
+      var pixEl = CS.$("#recomendados-pix");
+      pixEl.innerHTML = '<div class="pix-caixa"><h3>Pedido ' + CS.esc(resp.pedido.numero) + " — retirar no salão</h3>" +
+        "<p>Total: <strong>" + CS.fmtBRL(resp.pedido.total) + "</strong> (Pix com desconto, sem frete). " +
+        "Retire no dia do seu atendimento.</p>" +
+        (resp.ambiente_teste ? '<p class="aviso-teste">Ambiente de teste — nenhum valor real será cobrado.</p>' : "") +
+        (resp.pedido.pix_copia_cola ? "<p>Copie o código Pix:</p><code>" + CS.esc(resp.pedido.pix_copia_cola) + "</code>" : "") +
+        '<p class="mt-2"><button type="button" class="btn btn--bloco" id="btn-pagar-produtos">' +
+        (resp.ambiente_teste ? "Confirmar pagamento (teste)" : "Já paguei") + "</button></p></div>";
+      CS.$("#btn-pagar-produtos").addEventListener("click", function () {
+        var b = this;
+        b.disabled = true;
+        b.textContent = "Verificando…";
+        CS.api("/api/loja/pedidos/" + encodeURIComponent(resp.pedido.id) + "/confirmar-teste", { method: "POST", body: {} })
+          .then(function () {
+            pixEl.innerHTML = '<div class="alerta alerta--ok" role="status"><strong>Produtos garantidos!</strong> ' +
+              "Pedido " + CS.esc(resp.pedido.numero) + " pago. A Carol deixa tudo separado para você retirar no dia do atendimento. 💛</div>";
+          }).catch(function (e) {
+            b.disabled = false;
+            b.textContent = "Confirmar pagamento (teste)";
+            CS.toast(e.message, "erro");
+          });
+      });
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "Adicionar selecionados";
+      erroEl.innerHTML = CS.erroHTML(e.message, false);
+    });
   }
 
   /* ---------- Navegação ---------- */

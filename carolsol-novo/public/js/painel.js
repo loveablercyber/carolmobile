@@ -43,9 +43,10 @@
     CS.$$(".aba").forEach(function (b) {
       b.classList.toggle("ativa", b.getAttribute("data-aba") === aba);
     });
-    ["hoje", "servicos", "novo", "opcionais", "clientes", "lembretes", "avaliacoes", "config"].forEach(function (a) {
+    ["hoje", "servicos", "novo", "opcionais", "clientes", "lembretes", "avaliacoes", "loja-pedidos", "loja-produtos", "loja-importar", "loja-cupons", "cursos", "matriculas", "certificados", "elo", "receita", "whatsapp", "config"].forEach(function (a) {
       CS.$("#aba-" + a).classList.toggle("oculto", a !== aba);
     });
+    if (aba !== "whatsapp") pararPollingWhatsApp();
     if (aba === "hoje") carregarHoje();
     if (aba === "servicos") carregarServicos();
     if (aba === "novo") prepararFormServico();
@@ -53,6 +54,11 @@
     if (aba === "clientes") carregarClientes();
     if (aba === "lembretes") carregarLembretes();
     if (aba === "avaliacoes") carregarAvaliacoes();
+    if (aba.indexOf("loja-") === 0 && window.PainelLoja) window.PainelLoja.carregar(aba);
+    if (["cursos", "matriculas", "certificados"].indexOf(aba) >= 0 && window.PainelCursos) window.PainelCursos.carregar(aba);
+    if (aba === "elo" && window.PainelElo) window.PainelElo.carregar();
+    if (aba === "receita" && window.PainelReceita) window.PainelReceita.carregar();
+    if (aba === "whatsapp") carregarWhatsApp();
     if (aba === "config") carregarConfig();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -261,9 +267,14 @@
       btn.disabled = true;
       btn.textContent = "Salvando…";
       adminApi("/api/admin/agendamentos/" + encodeURIComponent(ag.id) + "/concluir", { method: "POST", body: payload })
-        .then(function () {
+        .then(function (resp) {
           fecharModal();
-          CS.toast("Atendimento concluído! Ficha salva e pós-atendimento agendado.");
+          var materialTxt = resp && resp.material
+            ? (resp.material.baixado
+              ? " Material baixado do estoque: " + resp.material.produto_nome + " ×" + resp.material.quantidade + "."
+              : " Material registrado na ficha (" + resp.material.produto_nome + ").")
+            : "";
+          CS.toast("Atendimento concluído! Ficha salva e pós-atendimento agendado." + materialTxt);
           carregarHoje();
         })
         .catch(function (e) {
@@ -553,6 +564,7 @@
     } else {
       renderOpcionaisDoServico(servicoEmEdicaoOpcionais());
     }
+    renderMaterialERecomendados();
     if (!CS.$("#grade-editor").innerHTML) {
       estado.grade = gradePadrao();
       renderGrade();
@@ -566,7 +578,67 @@
   function servicoEmEdicaoOpcionais() {
     if (!estado.editandoServicoId) return [];
     var s = estado.servicos.filter(function (x) { return String(x.id) === String(estado.editandoServicoId); })[0];
-    return s ? s.opcionais.map(function (o) { return o.id; }) : [];
+    if (!s) return [];
+    /* O Admin devolve opcionais_ids (ids ligados); o catálogo público, objetos. */
+    if (s.bruto && Array.isArray(s.bruto.opcionais_ids)) return s.bruto.opcionais_ids;
+    return s.opcionais.map(function (o) { return o.id; });
+  }
+
+  function servicoEmEdicao() {
+    if (!estado.editandoServicoId) return null;
+    return estado.servicos.filter(function (x) { return String(x.id) === String(estado.editandoServicoId); })[0] || null;
+  }
+
+  /* Material da loja + produtos recomendados (Etapa 4) */
+  var produtosLojaCache = null;
+  function carregarProdutosLojaAdmin() {
+    if (produtosLojaCache) return Promise.resolve(produtosLojaCache);
+    return adminApi("/api/admin/loja/produtos").then(function (raw) {
+      produtosLojaCache = CS.asArray(raw && (raw.produtos || raw));
+      return produtosLojaCache;
+    });
+  }
+
+  function renderMaterialERecomendados() {
+    var s = servicoEmEdicao();
+    var bruto = s && s.bruto ? s.bruto : {};
+    carregarProdutosLojaAdmin().then(function (produtos) {
+      var selProduto = CS.$("#sv-material-produto");
+      var selVariante = CS.$("#sv-material-variante");
+      selProduto.innerHTML = '<option value="">Sem material vinculado</option>' + produtos.map(function (p) {
+        return '<option value="' + CS.esc(p.id) + '">' + CS.esc(p.nome) + (p.origem === "aliexpress" ? " (importado)" : "") + "</option>";
+      }).join("");
+      selProduto.value = bruto.material_produto_id || "";
+      function preencherVariantes() {
+        var produto = produtos.filter(function (p) { return String(p.id) === String(selProduto.value); })[0];
+        var variantes = produto ? (produto.variantes || []) : [];
+        selVariante.innerHTML = '<option value="">Produto inteiro (sem variante)</option>' + variantes.map(function (v) {
+          return '<option value="' + CS.esc(v.id) + '">' + CS.esc(v.nome) + " (estoque: " + v.estoque + ")</option>";
+        }).join("");
+        selVariante.value = bruto.material_variante_id || "";
+      }
+      preencherVariantes();
+      selProduto.onchange = preencherVariantes;
+      CS.$("#sv-material-qtd").value = bruto.material_qtd || 1;
+
+      var recomendados = bruto.produtos_recomendados_ids || [];
+      CS.$("#sv-recomendados-lista").innerHTML = produtos.length
+        ? produtos.map(function (p) {
+            var marcado = recomendados.some(function (id) { return String(id) === String(p.id); });
+            return '<label class="check-grande' + (marcado ? " selecionado" : "") + '">' +
+              '<input type="checkbox" data-sv-recomendado="' + CS.esc(p.id) + '"' + (marcado ? " checked" : "") + ">" +
+              '<span><span class="check-grande__titulo">' + CS.esc(p.nome) + "</span></span>" +
+              '<span class="check-grande__preco">' + CS.fmtBRL(p.preco) + "</span></label>";
+          }).join("")
+        : '<p class="texto-suave">Nenhum produto na loja ainda. Cadastre em Loja · Produtos.</p>';
+      CS.$$("[data-sv-recomendado]").forEach(function (input) {
+        input.addEventListener("change", function () {
+          input.closest(".check-grande").classList.toggle("selecionado", input.checked);
+        });
+      });
+    }).catch(function () {
+      CS.$("#sv-recomendados-lista").innerHTML = '<p class="texto-suave">Não foi possível carregar os produtos da loja agora.</p>';
+    });
   }
 
   function limparFormServico() {
@@ -670,7 +742,11 @@
       mostrar_site: CS.$("#sv-site").checked,
       mostrar_whatsapp: CS.$("#sv-whatsapp").checked,
       ativo: CS.$("#sv-ativo").checked,
-      opcionais: CS.$$("[data-sv-opcional]:checked").map(function (i) { return i.getAttribute("data-sv-opcional"); })
+      opcionais_ids: CS.$$("[data-sv-opcional]:checked").map(function (i) { return i.getAttribute("data-sv-opcional"); }),
+      material_produto_id: CS.$("#sv-material-produto").value || null,
+      material_variante_id: CS.$("#sv-material-produto").value ? (CS.$("#sv-material-variante").value || null) : null,
+      material_qtd: Number(CS.$("#sv-material-qtd").value) || 1,
+      produtos_recomendados_ids: CS.$$("[data-sv-recomendado]:checked").map(function (i) { return i.getAttribute("data-sv-recomendado"); })
     };
 
     if (estado.tipoPreco === "grade") {
@@ -1178,6 +1254,216 @@
   CS.$("#btn-sair").addEventListener("click", function () {
     CS.api("/api/admin/sair", { method: "POST", body: {} }).catch(function () { return null; })
       .then(function () { window.location.href = "/entrar"; });
+  });
+
+  /* ---------- WhatsApp (configurador com QR code) ---------- */
+  var waPolling = null;
+  var waQrGeradoEm = 0;
+  var waConectando = false;
+
+  function pararPollingWhatsApp() {
+    if (waPolling) { clearInterval(waPolling); waPolling = null; }
+  }
+
+  function waErro(mensagem) {
+    CS.$("#wa-erro").innerHTML = mensagem ? CS.erroHTML(mensagem, false) : "";
+  }
+
+  var WA_EVENTO_ROTULOS = {
+    whatsapp_qr_gerado: "QR code gerado",
+    whatsapp_conectado: "WhatsApp conectado",
+    whatsapp_desconectado: "WhatsApp desconectado",
+    whatsapp_modo_alterado: "Modo de envio alterado",
+    whatsapp_webhook_configurado: "Webhook configurado",
+    whatsapp_producao_aprovado: "Aval de produção alterado",
+    whatsapp_numero_oficial: "Número oficial definido",
+    whatsapp_simulado: "Mensagem simulada (teste)",
+    whatsapp_falhou: "Falha de envio"
+  };
+
+  function renderWhatsApp(st) {
+    var pontoClasse = st.estado === "open" ? "wa-ponto--open"
+      : st.estado === "connecting" ? "wa-ponto--connecting"
+      : st.estado === "close" ? "wa-ponto--close" : "";
+    var detalhes = [];
+    if (st.estado === "open" && st.numero_conectado_formatado) {
+      detalhes.push("Número conectado: <strong>" + CS.esc(st.numero_conectado_formatado) + "</strong>");
+    }
+    if (st.instancia) detalhes.push("Instância: " + CS.esc(st.instancia));
+    detalhes.push("Webhook: " + (st.webhook && st.webhook.configurado
+      ? "configurado (" + CS.esc(st.webhook.url || "") + ")"
+      : "ainda não configurado — ele é ajustado ao conectar"));
+    if (st.faltando && st.faltando.length) {
+      detalhes.push("Falta no servidor: " + CS.esc(st.faltando.join(", ")));
+    }
+    CS.$("#wa-status").innerHTML =
+      '<p class="wa-status-linha"><span class="wa-ponto ' + pontoClasse + '" aria-hidden="true"></span>' +
+      CS.esc(st.estado_rotulo || st.estado || "—") +
+      ' <span class="etiqueta ' + (st.modo === "producao" ? "etiqueta--ok" : "etiqueta--aviso") + '">Modo ' + CS.esc(st.modo_rotulo || st.modo) + "</span></p>" +
+      '<ul class="wa-detalhes">' + detalhes.map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul>" +
+      (st.instrucao ? '<p class="texto-suave mt-1">' + CS.esc(st.instrucao) + "</p>" : "");
+
+    CS.$("#wa-simulado").innerHTML = st.simulado
+      ? '<p class="wa-simulado"><strong>Modo simulado (demonstração):</strong> a Evolution real ainda não está ligada neste servidor. O QR é de teste, a conexão é simulada e nenhuma mensagem real é enviada.</p>'
+      : "";
+
+    CS.$("#wa-modo-atual").innerHTML = "Modo atual: <strong>" + CS.esc(st.modo_rotulo || st.modo) + "</strong>" +
+      (st.modo === "producao" ? " — mensagens reais ligadas." : " — nenhuma mensagem real é enviada.");
+    CS.$("#wa-trava-estado").innerHTML =
+      (st.producao_aprovado ? "✅ Aval de Antonio: <strong>ligado</strong>" : "⬜ Aval de Antonio: <strong>desligado</strong>") + "<br>" +
+      (st.numero_oficial_formatado ? "✅ Número oficial: <strong>" + CS.esc(st.numero_oficial_formatado) + "</strong>" : "⬜ Número oficial: <strong>não confirmado</strong>") + "<br>" +
+      (st.pode_producao ? "A trava está completa: já é possível ligar o modo Produção." : "Com a trava incompleta, o modo Produção é recusado e o WhatsApp fica em Teste.");
+
+    var campoNumero = CS.$("#wa-numero-oficial");
+    if (document.activeElement !== campoNumero && st.numero_oficial_formatado) {
+      campoNumero.value = st.numero_oficial_formatado;
+    }
+    if (document.activeElement !== CS.$("#wa-aprovado")) {
+      CS.$("#wa-aprovado").checked = !!st.producao_aprovado;
+    }
+
+    if (st.estado === "open") {
+      CS.$("#wa-qr").innerHTML = '<p class="wa-qr-vazio">✅ WhatsApp conectado' +
+        (st.numero_conectado_formatado ? " no número <strong>" + CS.esc(st.numero_conectado_formatado) + "</strong>" : "") +
+        ". Não é preciso ler QR code.</p>";
+      waConectando = false;
+    } else if (st.qr && st.qr.imagem) {
+      mostrarQrWhatsApp(st.qr);
+    }
+
+    var eventos = CS.asArray(st.eventos);
+    CS.$("#wa-eventos").innerHTML = eventos.length
+      ? '<ul class="wa-eventos">' + eventos.map(function (ev) {
+          var rotulo = WA_EVENTO_ROTULOS[ev.tipo] || ev.tipo;
+          var extra = "";
+          if (ev.dados && ev.dados.para) extra = " → " + ev.dados.para;
+          if (ev.dados && ev.dados.simulado) extra += " (simulado)";
+          return "<li><strong>" + CS.esc(rotulo) + "</strong>" + CS.esc(extra) +
+            '<span class="wa-evento-quando">' + CS.esc(CS.fmtDataHora(ev.criado_em)) + "</span></li>";
+        }).join("") + "</ul>"
+      : '<p class="texto-suave">Nenhum evento de conexão ainda. Toque em “Conectar com QR code” para começar.</p>';
+  }
+
+  function mostrarQrWhatsApp(qr) {
+    if (!qr || !qr.imagem) return;
+    CS.$("#wa-qr").innerHTML = '<img src="' + CS.esc(qr.imagem) + '" alt="QR code para conectar o WhatsApp da Carol">' +
+      (qr.codigo_pareamento ? '<p>Código de pareamento: <strong>' + CS.esc(qr.codigo_pareamento) + "</strong></p>" : "") +
+      '<p class="texto-suave">Aguardando a leitura… esta tela confere a conexão a cada 3 segundos.</p>';
+  }
+
+  function carregarWhatsApp() {
+    waErro("");
+    adminApi("/api/admin/whatsapp/status").then(function (st) {
+      renderWhatsApp(st);
+      // QR expirado (mais de 25 s aguardando): gera um novo automaticamente.
+      if (waConectando && st.estado === "connecting" && Date.now() - waQrGeradoEm > 25000) {
+        conectarWhatsApp(true);
+        return;
+      }
+      if (waConectando && st.estado === "open") {
+        waConectando = false;
+        CS.toast("WhatsApp conectado! 🎉");
+      }
+    }).catch(function (e) {
+      waErro(e.message);
+    });
+    if (!waPolling) {
+      waPolling = setInterval(function () {
+        if (estado.aba === "whatsapp") carregarWhatsApp();
+      }, 3000);
+    }
+  }
+
+  function conectarWhatsApp(renovacao) {
+    var btn = CS.$("#wa-btn-conectar");
+    if (!renovacao) { btn.disabled = true; btn.textContent = "Gerando QR code…"; }
+    waErro("");
+    adminApi("/api/admin/whatsapp/conectar", { method: "POST", body: {} }).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Conectar com QR code";
+      waConectando = true;
+      waQrGeradoEm = Date.now();
+      if (r.qr) mostrarQrWhatsApp(r.qr);
+      if (!renovacao) CS.toast(r.mensagem || "QR code gerado. Aponte o celular da Carol para o código.");
+      carregarWhatsApp();
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "Conectar com QR code";
+      waConectando = false;
+      waErro(e.message);
+    });
+  }
+
+  CS.$("#wa-btn-conectar").addEventListener("click", function () { conectarWhatsApp(false); });
+
+  CS.$("#wa-btn-desconectar").addEventListener("click", function () {
+    var btn = this;
+    if (!btn.getAttribute("data-confirmando")) {
+      btn.setAttribute("data-confirmando", "1");
+      btn.textContent = "Confirmar desconexão?";
+      setTimeout(function () { if (btn.isConnected) { btn.removeAttribute("data-confirmando"); btn.textContent = "Desconectar"; } }, 5000);
+      return;
+    }
+    btn.removeAttribute("data-confirmando");
+    btn.disabled = true;
+    btn.textContent = "Desconectando…";
+    waErro("");
+    adminApi("/api/admin/whatsapp/desconectar", { method: "POST", body: {} }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "Desconectar";
+      waConectando = false;
+      CS.$("#wa-qr").innerHTML = '<p class="wa-qr-vazio">WhatsApp desconectado. Toque em “Conectar com QR code” para conectar de novo.</p>';
+      CS.toast("WhatsApp desconectado.");
+      carregarWhatsApp();
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "Desconectar";
+      waErro(e.message);
+    });
+  });
+
+  function alterarModoWhatsApp(modo) {
+    waErro("");
+    adminApi("/api/admin/whatsapp/modo", { method: "POST", body: { modo: modo } }).then(function (r) {
+      CS.toast(r.mensagem || "Modo alterado.");
+      carregarWhatsApp();
+    }).catch(function (e) {
+      waErro(e.message);
+    });
+  }
+  CS.$("#wa-btn-modo-teste").addEventListener("click", function () { alterarModoWhatsApp("teste"); });
+  CS.$("#wa-btn-modo-producao").addEventListener("click", function () { alterarModoWhatsApp("producao"); });
+
+  CS.$("#wa-btn-numero").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    waErro("");
+    adminApi("/api/admin/whatsapp/numero-oficial", { method: "POST", body: { numero: CS.$("#wa-numero-oficial").value } }).then(function (r) {
+      btn.disabled = false;
+      CS.toast("Número oficial salvo: " + (r.numero_oficial_formatado || ""));
+      carregarWhatsApp();
+    }).catch(function (e) {
+      btn.disabled = false;
+      waErro(e.message);
+    });
+  });
+
+  CS.$("#wa-btn-aprovado").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    waErro("");
+    adminApi("/api/admin/whatsapp/producao-aprovado", {
+      method: "POST",
+      body: { aprovado: CS.$("#wa-aprovado").checked, confirmacao: CS.$("#wa-confirmacao").value }
+    }).then(function (r) {
+      btn.disabled = false;
+      CS.$("#wa-confirmacao").value = "";
+      CS.toast(r.mensagem || "Aval salvo.");
+      carregarWhatsApp();
+    }).catch(function (e) {
+      btn.disabled = false;
+      waErro(e.message);
+    });
   });
 
   /* ---------- Início ---------- */

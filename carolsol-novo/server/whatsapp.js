@@ -10,9 +10,37 @@ import {
   formatarDataHora, dataLocalDe, somarDias, ErroApi,
 } from './util.js';
 
+// Modo efetivo: a configuração do Painel da Carol (configuracoes.whatsapp_modo,
+// ver server/whatsapp-config.js) manda; sem ela, vale WHATSAPP_MODE. Produção
+// sem a trava completa (aval de Antonio + número oficial) NUNCA é efetiva.
+let modoCache = null;
+
+export function definirModoWhatsAppCache(modo) {
+  modoCache = ['teste', 'producao', 'desligado'].includes(modo) ? modo : null;
+}
+
 export function modoWhatsApp() {
+  if (modoCache) return modoCache;
   const m = process.env.WHATSAPP_MODE;
   return m === 'producao' || m === 'teste' ? m : 'desligado';
+}
+
+export async function carregarModoWhatsApp() {
+  try {
+    const config = await getConfig();
+    let modo = ['teste', 'producao', 'desligado'].includes(config.whatsapp_modo)
+      ? config.whatsapp_modo
+      : null;
+    if (modo === 'producao') {
+      const aprovado = String(config.whatsapp_producao_aprovado ?? '') === 'true';
+      const numero = normalizarTelefone(config.whatsapp_numero_oficial ?? '');
+      if (!aprovado || !numero) modo = 'teste'; // trava: sem aval+número, nunca envia
+    }
+    if (modo) definirModoWhatsAppCache(modo);
+  } catch {
+    // Sem banco acessível, mantém o modo da env (teste/desligado não enviam).
+  }
+  return modoWhatsApp();
 }
 
 // ---------------------------------------------------------------------- envio
@@ -33,6 +61,7 @@ async function evolutionPost(caminho, corpo) {
 // Envia texto e, quando houver, lista ou botões (com fallback para texto numerado).
 export async function enviarMensagemWhatsApp(telefone, { texto, lista = null, botoes = null, referencia = null } = {}) {
   const numero = normalizarTelefone(telefone) ?? String(telefone).replace(/\D/g, '');
+  await carregarModoWhatsApp();
   if (modoWhatsApp() !== 'producao') {
     await registrarEvento('whatsapp_simulado', referencia ?? numero, {
       para: numero, texto, lista, botoes, modo: modoWhatsApp(),
@@ -124,8 +153,28 @@ export function extrairEntrada(payload) {
 
 export async function processarWebhookWhatsApp(payload) {
   const entrada = extrairEntrada(payload);
+  const evento = String(entrada.evento ?? '').toLowerCase();
+  // Eventos de conexão do configurador (QR code): registrados para o painel.
+  if (evento.includes('connection.update')) {
+    const dados = payload?.data ?? {};
+    const estado = dados.state ?? dados.status ?? dados.connectionStatus ?? null;
+    if (estado === 'open') {
+      await registrarEvento('whatsapp_conectado', payload?.instance ?? null, {
+        origem: 'webhook', numero: entrada.telefone || null,
+      }).catch(() => {});
+    } else if (estado === 'close') {
+      await registrarEvento('whatsapp_desconectado', payload?.instance ?? null, {
+        origem: 'webhook',
+      }).catch(() => {});
+    }
+    return { ok: true, conexao: estado };
+  }
+  if (evento.includes('qrcode.updated')) {
+    await registrarEvento('whatsapp_qr_gerado', payload?.instance ?? null, { origem: 'webhook' }).catch(() => {});
+    return { ok: true, qr: true };
+  }
   if (entrada.deMim || entrada.grupo || !entrada.telefone) return { ignorado: true };
-  if (entrada.evento && !String(entrada.evento).includes('messages.upsert')) return { ignorado: true };
+  if (entrada.evento && !evento.includes('messages.upsert')) return { ignorado: true };
   if (!entrada.texto && !entrada.selecaoId) return { ignorado: true };
   await processarMensagem(entrada.telefone, entrada);
   return { ok: true };

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificado — Invisible Academy · Carol Sol</title>
+<meta name="description" content="Certificado de conclusão da Invisible Academy com verificação pública por código.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo nao-imprimir">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/cursos" aria-label="Invisible Academy — início">
+      <img class="topo__logo topo__logo--cursos" src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="214" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/cursos">Cursos</a>
+      <a href="/minha-area">Minha área</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/elo">Projeto Elo</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div id="cert-carregando"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Verificando o certificado…</span></div></div>
+  <div id="cert-conteudo" class="oculto">
+    <div id="cert-status" class="nao-imprimir mt-2"></div>
+    <article class="certificado-caixa" id="cert-caixa">
+      <img src="/assets/invisible-academy-logo.svg" alt="Invisible Academy" width="230" style="margin:0 auto 10px">
+      <h1>Certificado de Conclusão</h1>
+      <p>Certificamos que</p>
+      <p class="certificado-nome" id="cert-nome"></p>
+      <p>concluiu com aproveitamento o curso</p>
+      <p class="certificado-nome" id="cert-curso" style="font-size:clamp(1.3rem,4vw,1.8rem)"></p>
+      <p id="cert-detalhes"></p>
+      <p class="certificado-codigo">Código de verificação: <span id="cert-codigo"></span></p>
+      <p class="texto-suave">Confira a autenticidade deste certificado em novo.carolsol.com.br/certificado/<span id="cert-codigo-link"></span></p>
+      <p class="texto-suave">Invisible Academy · Carol Sol — Bauru/SP</p>
+    </article>
+    <p class="texto-centro nao-imprimir">
+      <button type="button" class="btn btn--grande" id="btn-imprimir" style="max-width:480px">Baixar / imprimir certificado</button>
+    </p>
+    <p class="texto-centro texto-suave nao-imprimir">Ao imprimir, escolha “Salvar como PDF” para guardar o arquivo. O certificado é gerado nesta página, sem custo.</p>
+    <div class="painel-passo nao-imprimir" style="max-width:640px;margin-inline:auto">
+      <h2>Verificar outro certificado</h2>
+      <p class="passo-sub">Digite o código impresso no certificado (ex.: IA-2026-ABC234).</p>
+      <div class="cupom-linha">
+        <input type="text" id="verificar-codigo" placeholder="IA-2026-XXXXXX" aria-label="Código de verificação" style="text-transform:uppercase">
+        <button type="button" class="btn" id="btn-verificar">Verificar</button>
+      </div>
+      <div id="verificar-resultado"></div>
+    </div>
+  </div>
+  <div id="cert-erro"></div>
+</main>
+
+<footer class="rodape nao-imprimir">
+  <div class="container">
+    <div class="rodape__base" style="border-top:none;margin-top:0">© <span id="ano">2026</span> Invisible Academy · Carol Sol — Bauru/SP.</div>
+  </div>
+</footer>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/certificado.js?v=20261221e"></script>
+</body>
+</html>

@@ -9,19 +9,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/app.css?v=20261221a">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
 </head>
 <body>
 
 <header class="topo">
   <div class="container topo__interno">
     <a class="topo__marca" href="/" aria-label="Carol Sol — início">
-      <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="48" height="48">
-      <span class="topo__nome">Carol Sol<small>Painel da Carol</small></span>
+      <img class="topo__logo" src="/assets/logo-carol-sol-painel.svg" alt="Carol Sol" width="186" height="48">
     </a>
     <nav class="topo__nav" aria-label="Navegação principal">
       <a href="/">Ver o site</a>
       <a href="/agendar">Agendar</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/cursos">Cursos</a>
+      <a href="/elo">Projeto Elo</a>
       <a href="/minha-area">Minha área</a>
       <a href="/painel" class="ativo" aria-current="page">Painel da Carol</a>
     </nav>
@@ -40,6 +43,16 @@
     <button type="button" class="aba" data-aba="clientes">Clientes</button>
     <button type="button" class="aba" data-aba="lembretes">Lembretes</button>
     <button type="button" class="aba" data-aba="avaliacoes">Avaliações</button>
+    <button type="button" class="aba" data-aba="loja-pedidos">Loja · Pedidos</button>
+    <button type="button" class="aba" data-aba="loja-produtos">Loja · Produtos</button>
+    <button type="button" class="aba" data-aba="loja-importar">Loja · Importar</button>
+    <button type="button" class="aba" data-aba="loja-cupons">Loja · Cupons</button>
+    <button type="button" class="aba" data-aba="cursos">Cursos</button>
+    <button type="button" class="aba" data-aba="matriculas">Matrículas</button>
+    <button type="button" class="aba" data-aba="certificados">Certificados</button>
+    <button type="button" class="aba" data-aba="elo">Projeto Elo</button>
+    <button type="button" class="aba" data-aba="receita">Planos e pacotes</button>
+    <button type="button" class="aba" data-aba="whatsapp">WhatsApp</button>
     <button type="button" class="aba" data-aba="config">Configurações</button>
   </nav>
 
@@ -173,6 +186,27 @@
       <p class="grupo-rotulo">Opcionais deste serviço</p>
       <div id="sv-opcionais-lista"><p class="texto-suave">Carregando opcionais…</p></div>
 
+      <p class="grupo-rotulo">Material da loja (combos com material incluso)</p>
+      <p class="texto-suave">Se este serviço usa material da Sol Hair Closet, vincule o produto: ao concluir o atendimento, o estoque baixa automaticamente e a ficha mostra o material usado.</p>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="sv-material-produto">Produto de material</label>
+          <select id="sv-material-produto"><option value="">Sem material vinculado</option></select>
+        </div>
+        <div class="campo">
+          <label for="sv-material-variante">Variante</label>
+          <select id="sv-material-variante"><option value="">Produto inteiro (sem variante)</option></select>
+        </div>
+        <div class="campo">
+          <label for="sv-material-qtd">Quantidade por atendimento</label>
+          <input type="number" id="sv-material-qtd" min="1" max="99" step="1" inputmode="numeric" value="1">
+        </div>
+      </div>
+
+      <p class="grupo-rotulo">Produtos de cuidado oferecidos na confirmação</p>
+      <p class="texto-suave">Ao confirmar o agendamento deste serviço, a cliente pode adicionar estes produtos para retirar no salão no dia (sem frete).</p>
+      <div id="sv-recomendados-lista"><p class="texto-suave">Carregando produtos da loja…</p></div>
+
       <p class="grupo-rotulo">Publicar</p>
       <p>
         <label class="interruptor"><input type="checkbox" id="sv-site" checked> Mostrar no site</label><br>
@@ -250,6 +284,550 @@
     <div id="avaliacoes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando avaliações…</span></div></div>
   </section>
 
+  <section class="painel-secao oculto" id="aba-loja-pedidos" aria-labelledby="titulo-loja-pedidos">
+    <h2 id="titulo-loja-pedidos">Loja · Pedidos</h2>
+    <p class="passo-sub">Pedidos da Sol Hair Closet: avance uma etapa por vez (pago → preparando → enviado → entregue), registre o rastreio e, nos importados, a compra no fornecedor. Cancelar devolve o estoque automaticamente.</p>
+    <div id="loja-pedidos-resumo"></div>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="loja-pedidos-filtro">Filtrar por situação</label>
+        <select id="loja-pedidos-filtro">
+          <option value="">Todos</option>
+          <option value="aguardando_pagamento">Aguardando pagamento</option>
+          <option value="pago">Pagos</option>
+          <option value="preparando">Preparando</option>
+          <option value="enviado">Enviados</option>
+          <option value="entregue">Entregues</option>
+          <option value="cancelado">Cancelados</option>
+        </select>
+      </div>
+    </div>
+    <div id="loja-pedidos-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando pedidos…</span></div></div>
+    <div id="loja-pedido-detalhe"></div>
+    <h3 class="mt-3">Clientes da loja e atacado</h3>
+    <p class="passo-sub">Marque como <strong>profissional</strong> quem compra no atacado — só essas clientes veem o preço de atacado na loja.</p>
+    <div id="loja-clientes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando clientes…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-loja-produtos" aria-labelledby="titulo-loja-produtos">
+    <h2 id="titulo-loja-produtos">Loja · Produtos e estoque</h2>
+    <p class="passo-sub">Produtos físicos (estoque do salão) e importados (sob encomenda) ficam separados. Ajuste o estoque com o botão de cada produto — todo ajuste fica registrado.</p>
+    <div id="loja-produtos-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando produtos…</span></div></div>
+    <h3 class="mt-3" id="titulo-form-produto">Novo produto</h3>
+    <div id="produto-loja-erro"></div>
+    <form id="form-produto-loja" novalidate>
+      <div class="campo">
+        <label for="lp-nome">Nome do produto</label>
+        <input type="text" id="lp-nome" placeholder="Ex.: Fibra Russa Lisa Natural">
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="lp-categoria">Categoria</label>
+          <select id="lp-categoria"></select>
+        </div>
+        <div class="campo">
+          <label for="lp-origem">Origem</label>
+          <select id="lp-origem">
+            <option value="fisico">Estoque do salão</option>
+            <option value="aliexpress">Importado (AliExpress, sob encomenda)</option>
+          </select>
+        </div>
+      </div>
+      <div class="campo">
+        <label for="lp-descricao">Descrição</label>
+        <textarea id="lp-descricao" placeholder="Conte para a cliente o que é, para quem serve e como usar."></textarea>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="lp-preco">Preço (R$)</label>
+          <input type="number" id="lp-preco" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 219,90">
+        </div>
+        <div class="campo">
+          <label for="lp-promocional">Preço promocional (opcional)</label>
+          <input type="number" id="lp-promocional" min="0" step="0.01" inputmode="decimal" placeholder="Menor que o preço">
+        </div>
+        <div class="campo">
+          <label for="lp-foto">Foto (endereço da imagem)</label>
+          <input type="url" id="lp-foto" placeholder="https://… ou /assets/loja/…">
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="lp-prazo-min">Prazo mínimo (dias)</label>
+          <input type="number" id="lp-prazo-min" min="0" step="1" inputmode="numeric" placeholder="Ex.: 2">
+        </div>
+        <div class="campo">
+          <label for="lp-prazo-max">Prazo máximo (dias)</label>
+          <input type="number" id="lp-prazo-max" min="0" step="1" inputmode="numeric" placeholder="Ex.: 5">
+        </div>
+        <div class="campo">
+          <label for="lp-status">Situação</label>
+          <select id="lp-status">
+            <option value="ativo">Ativo (na vitrine)</option>
+            <option value="rascunho">Rascunho (oculto)</option>
+            <option value="esgotado">Esgotado</option>
+            <option value="arquivado">Arquivado</option>
+          </select>
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="lp-atacado-preco">Preço de atacado (opcional)</label>
+          <input type="number" id="lp-atacado-preco" min="0" step="0.01" inputmode="decimal" placeholder="Só profissionais veem">
+        </div>
+        <div class="campo">
+          <label for="lp-atacado-qtd">Quantidade mínima do atacado</label>
+          <input type="number" id="lp-atacado-qtd" min="1" step="1" inputmode="numeric" placeholder="Ex.: 6">
+        </div>
+      </div>
+      <div class="campo" id="lp-fornecedor-campo">
+        <label for="lp-fornecedor">Link do fornecedor (só você vê — nunca aparece para a cliente)</label>
+        <input type="url" id="lp-fornecedor" placeholder="Link do produto no AliExpress">
+      </div>
+      <p class="grupo-rotulo">Opções do produto (cor, comprimento, gramas…)</p>
+      <p class="texto-suave">Cada opção pode ter preço e estoque próprios. Sem opções, o produto usa o preço e o estoque dele.</p>
+      <div id="lp-variantes-lista"></div>
+      <button type="button" class="btn btn--contorno btn--pequeno" id="btn-variante-add">+ Adicionar opção</button>
+      <div class="campo mt-2" id="lp-estoque-campo">
+        <label for="lp-estoque">Estoque do produto (quando não há opções)</label>
+        <input type="number" id="lp-estoque" min="0" step="1" inputmode="numeric" placeholder="Ex.: 20">
+      </div>
+      <p><label class="interruptor"><input type="checkbox" id="lp-destaque"> Produto em destaque na vitrine</label></p>
+      <div class="modal__acoes">
+        <button type="submit" class="btn" id="btn-salvar-produto-loja">Salvar produto</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-produto-loja">Limpar / novo</button>
+      </div>
+    </form>
+    <h3 class="mt-3">Categorias da loja</h3>
+    <div id="loja-categorias-lista"></div>
+    <div class="busca-linha mt-2">
+      <div class="campo">
+        <label for="nova-categoria-loja">Nova categoria</label>
+        <input type="text" id="nova-categoria-loja" placeholder="Ex.: Cuidados">
+      </div>
+      <button type="button" class="btn" id="btn-nova-categoria-loja">Adicionar categoria</button>
+    </div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-loja-importar" aria-labelledby="titulo-loja-importar">
+    <h2 id="titulo-loja-importar">Loja · Importar do AliExpress</h2>
+    <p class="passo-sub">Cole o link do produto, confira título, custo, frete e margem na revisão e publique com 1 clique. O preço final já nasce com margem: custo + frete + imposto + taxa + margem.</p>
+    <div id="importacao-aviso"></div>
+    <div id="importacao-erro"></div>
+    <form id="form-importacao" novalidate>
+      <div class="campo">
+        <label for="imp-link">Link do produto no AliExpress</label>
+        <input type="url" id="imp-link" placeholder="https://pt.aliexpress.com/item/…">
+        <p class="ajuda">Tentamos ler título e foto da página pública. Se não der, você preenche na revisão — a compra no fornecedor continua manual e registrada no pedido.</p>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="imp-custo">Custo (R$)</label>
+          <input type="number" id="imp-custo" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 89,00">
+        </div>
+        <div class="campo">
+          <label for="imp-frete">Frete (R$)</label>
+          <input type="number" id="imp-frete" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 18,00">
+        </div>
+        <div class="campo">
+          <label for="imp-margem">Margem (%)</label>
+          <input type="number" id="imp-margem" min="0" step="0.5" inputmode="decimal" placeholder="Padrão: 40">
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="imp-titulo-pt">Título em português (opcional agora)</label>
+          <input type="text" id="imp-titulo-pt" placeholder="Ex.: Fibra Russa Ondulada 65cm">
+        </div>
+        <div class="campo">
+          <label for="imp-categoria">Categoria</label>
+          <select id="imp-categoria"></select>
+        </div>
+      </div>
+      <button type="submit" class="btn" id="btn-criar-importacao">Adicionar à fila de revisão</button>
+    </form>
+    <h3 class="mt-3">Fila de revisão</h3>
+    <div id="importacoes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando a fila…</span></div></div>
+    <div id="importacao-detalhe"></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-loja-cupons" aria-labelledby="titulo-loja-cupons">
+    <h2 id="titulo-loja-cupons">Cupons e regras da loja</h2>
+    <p class="passo-sub">Cupons de desconto e as regras de frete/Pix da loja. O desconto Pix (−5%) vale sobre os produtos, como na loja atual.</p>
+    <div id="cupons-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando cupons…</span></div></div>
+    <h3 class="mt-3" id="titulo-form-cupom">Novo cupom</h3>
+    <div id="cupom-erro"></div>
+    <form id="form-cupom" novalidate>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="cup-codigo">Código</label>
+          <input type="text" id="cup-codigo" placeholder="Ex.: BEMVINDA10" style="text-transform:uppercase">
+        </div>
+        <div class="campo">
+          <label for="cup-tipo">Tipo</label>
+          <select id="cup-tipo">
+            <option value="percentual">Percentual (%)</option>
+            <option value="valor">Valor fixo (R$)</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="cup-valor">Desconto</label>
+          <input type="number" id="cup-valor" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 10">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="cup-escopo">Vale para</label>
+        <select id="cup-escopo">
+          <option value="loja">Só a loja</option>
+          <option value="curso">Só os cursos</option>
+          <option value="ambos">Loja e cursos</option>
+        </select>
+        <p class="ajuda">Cupom de curso desconta o preço do curso na matrícula (o kit mantém o preço dele).</p>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="cup-minimo">Compra mínima (R$)</label>
+          <input type="number" id="cup-minimo" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 100">
+        </div>
+        <div class="campo">
+          <label for="cup-validade">Validade (opcional)</label>
+          <input type="date" id="cup-validade">
+        </div>
+        <div class="campo">
+          <label for="cup-usos-max">Limite de usos (opcional)</label>
+          <input type="number" id="cup-usos-max" min="1" step="1" inputmode="numeric" placeholder="Vazio = sem limite">
+        </div>
+      </div>
+      <p><label class="interruptor"><input type="checkbox" id="cup-ativo" checked> Cupom ativo</label></p>
+      <div class="modal__acoes">
+        <button type="submit" class="btn" id="btn-salvar-cupom">Salvar cupom</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-cupom">Limpar / novo</button>
+      </div>
+    </form>
+    <h3 class="mt-3">Regras da loja</h3>
+    <div id="loja-config-erro"></div>
+    <div class="linha-campos linha-campos--3">
+      <div class="campo">
+        <label for="cfg-loja-frete">Frete fixo (R$)</label>
+        <input type="number" id="cfg-loja-frete" min="0" step="0.01" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label for="cfg-loja-gratis">Frete grátis a partir de (R$)</label>
+        <input type="number" id="cfg-loja-gratis" min="0" step="0.01" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label for="cfg-loja-pix">Desconto Pix (%)</label>
+        <input type="number" id="cfg-loja-pix" min="0" step="0.5" inputmode="decimal">
+      </div>
+    </div>
+    <div class="linha-campos linha-campos--3">
+      <div class="campo">
+        <label for="cfg-loja-imposto">Imposto importação padrão (%)</label>
+        <input type="number" id="cfg-loja-imposto" min="0" step="0.5" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label for="cfg-loja-taxa">Taxa de pagamento padrão (%)</label>
+        <input type="number" id="cfg-loja-taxa" min="0" step="0.5" inputmode="decimal">
+      </div>
+      <div class="campo">
+        <label for="cfg-loja-margem">Margem padrão (%)</label>
+        <input type="number" id="cfg-loja-margem" min="0" step="0.5" inputmode="decimal">
+      </div>
+    </div>
+    <button type="button" class="btn" id="btn-salvar-config-loja">Salvar regras da loja</button>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-cursos" aria-labelledby="titulo-cursos-admin">
+    <h2 id="titulo-cursos-admin">Cursos · Invisible Academy</h2>
+    <p class="passo-sub">Crie e edite cursos, módulos e aulas. Preço, carga horária e grade aparecem na vitrine na hora. Cole o link do vídeo (YouTube, Vimeo ou arquivo) em cada aula — enquanto não houver vídeo, a aluna vê o aviso de vídeo em preparação e estuda pelo texto.</p>
+    <div id="cursos-resumo-admin"></div>
+    <div id="cursos-lista-admin"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando cursos…</span></div></div>
+    <h3 class="mt-3" id="titulo-form-curso">Novo curso</h3>
+    <div id="curso-admin-erro"></div>
+    <form id="form-curso-admin" novalidate>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="ca-titulo">Título</label>
+          <input type="text" id="ca-titulo" placeholder="Ex.: Mega Hair — Métodos Clássicos">
+        </div>
+        <div class="campo">
+          <label for="ca-subtitulo">Subtítulo</label>
+          <input type="text" id="ca-subtitulo" placeholder="Ex.: Do zero ao atendimento completo">
+        </div>
+      </div>
+      <div class="campo">
+        <label for="ca-descricao">Descrição (aparece na página do curso)</label>
+        <textarea id="ca-descricao" placeholder="Conte para a aluna o que ela vai aprender e para quem o curso serve."></textarea>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="ca-preco">Preço (R$)</label>
+          <input type="number" id="ca-preco" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 297">
+        </div>
+        <div class="campo">
+          <label for="ca-promocional">Preço promocional (opcional)</label>
+          <input type="number" id="ca-promocional" min="0" step="0.01" inputmode="decimal" placeholder="Menor que o preço">
+        </div>
+        <div class="campo">
+          <label for="ca-carga">Carga horária (horas)</label>
+          <input type="number" id="ca-carga" min="0" step="0.5" inputmode="decimal" placeholder="Ex.: 30">
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--3">
+        <div class="campo">
+          <label for="ca-nivel">Nível</label>
+          <select id="ca-nivel">
+            <option>Iniciante</option>
+            <option>Intermediário</option>
+            <option>Avançado</option>
+            <option>Todos os níveis</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ca-status">Situação</label>
+          <select id="ca-status">
+            <option value="ativo">Ativo (na vitrine)</option>
+            <option value="rascunho">Rascunho (oculto)</option>
+            <option value="arquivado">Arquivado</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ca-foto">Foto (endereço da imagem)</label>
+          <input type="url" id="ca-foto" placeholder="https://… ou /assets/cursos/…">
+        </div>
+      </div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo">
+          <label for="ca-kit">Kit de materiais (produto da loja, opcional)</label>
+          <select id="ca-kit"><option value="">Sem kit</option></select>
+        </div>
+        <div class="campo">
+          <label for="ca-kit-preco">Preço do kit neste curso (opcional)</label>
+          <input type="number" id="ca-kit-preco" min="0" step="0.01" inputmode="decimal" placeholder="Vazio = preço do produto">
+        </div>
+      </div>
+      <div class="modal__acoes">
+        <button type="submit" class="btn" id="btn-salvar-curso-admin">Salvar curso</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-curso-admin">Limpar / novo</button>
+      </div>
+    </form>
+    <div id="curso-grade-admin"></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-matriculas" aria-labelledby="titulo-matriculas-admin">
+    <h2 id="titulo-matriculas-admin">Matrículas e alunas</h2>
+    <p class="passo-sub">Quem se matriculou, quem já pagou e quanto cada aluna já avançou. Toque em uma matrícula para ver o progresso aula a aula.</p>
+    <div id="matriculas-resumo-admin"></div>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="matriculas-filtro">Filtrar por situação</label>
+        <select id="matriculas-filtro">
+          <option value="">Todas</option>
+          <option value="aguardando_pagamento">Aguardando pagamento</option>
+          <option value="ativa">Ativas (pagas)</option>
+          <option value="concluida">Concluídas</option>
+          <option value="cancelada">Canceladas</option>
+        </select>
+      </div>
+    </div>
+    <div id="matriculas-lista-admin"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando matrículas…</span></div></div>
+    <div id="matricula-detalhe-admin"></div>
+    <h3 class="mt-3">Alunas</h3>
+    <div id="alunas-lista-admin"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando alunas…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-certificados" aria-labelledby="titulo-certificados-admin">
+    <h2 id="titulo-certificados-admin">Certificados emitidos</h2>
+    <p class="passo-sub">Certificados gerados automaticamente ao concluir 100% das aulas. Revogar invalida a verificação pública na hora.</p>
+    <div id="certificados-lista-admin"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando certificados…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-elo" aria-labelledby="titulo-elo-admin">
+    <h2 id="titulo-elo-admin">Projeto Elo</h2>
+    <p class="passo-sub">Doações recebidas, triagem por etapa, solicitações de peruca/cabelo e os números públicos de transparência. A doadora acompanha cada mudança na área dela.</p>
+    <h3>Doações</h3>
+    <div id="elo-doacoes-resumo"></div>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="elo-doacoes-filtro">Filtrar doações</label>
+        <select id="elo-doacoes-filtro">
+          <option value="">Todas</option>
+          <option value="recebida">Recebidas</option>
+          <option value="em_triagem">Em triagem</option>
+          <option value="aprovada">Aprovadas</option>
+          <option value="em_preparo">Em preparo</option>
+          <option value="entregue">Entregues</option>
+          <option value="recusada">Recusadas</option>
+        </select>
+      </div>
+    </div>
+    <div id="elo-doacoes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando doações…</span></div></div>
+    <h3 class="mt-3">Solicitações de peruca / cabelo</h3>
+    <div id="elo-solicitacoes-resumo"></div>
+    <div class="busca-linha">
+      <div class="campo">
+        <label for="elo-solicitacoes-filtro">Filtrar solicitações</label>
+        <select id="elo-solicitacoes-filtro">
+          <option value="">Todas</option>
+          <option value="recebida">Recebidas</option>
+          <option value="em_analise">Em análise</option>
+          <option value="aprovada">Aprovadas</option>
+          <option value="atendida">Atendidas</option>
+          <option value="recusada">Recusadas</option>
+        </select>
+      </div>
+    </div>
+    <div id="elo-solicitacoes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando solicitações…</span></div></div>
+    <h3 class="mt-3">Transparência pública</h3>
+    <p class="passo-sub">Estes números aparecem na página do Projeto Elo. Atualize quando entregar perucas ou fechar parcerias.</p>
+    <div id="elo-transparencia-erro"></div>
+    <div class="linha-campos linha-campos--3">
+      <div class="campo">
+        <label for="elo-tr-perucas">Perucas entregues</label>
+        <input type="number" id="elo-tr-perucas" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="campo">
+        <label for="elo-tr-mulheres">Mulheres atendidas</label>
+        <input type="number" id="elo-tr-mulheres" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="campo">
+        <label for="elo-tr-parceiros">Parceiros</label>
+        <input type="number" id="elo-tr-parceiros" min="0" step="1" inputmode="numeric">
+      </div>
+    </div>
+    <button type="button" class="btn" id="btn-elo-transparencia">Salvar números de transparência</button>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-receita" aria-labelledby="titulo-receita">
+    <h2 id="titulo-receita">Planos, pacotes, espera e atacado</h2>
+    <p class="passo-sub">Receita recorrente do salão: plano de manutenção mensal, pacotes fechados, lista de espera automática e atacado para profissionais. Cobranças em ambiente de teste (Pix simulado).</p>
+    <div id="receita-erro"></div>
+
+    <h3>Resumo da receita (simulada)</h3>
+    <div id="receita-relatorio"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando…</span></div></div>
+    <p><button type="button" class="btn btn--contorno btn--pequeno" id="btn-processar-renovacoes">Processar renovações vencidas</button>
+    <button type="button" class="btn btn--contorno btn--pequeno" id="btn-processar-espera">Expirar ofertas vencidas</button></p>
+
+    <h3 class="mt-3">Planos de manutenção</h3>
+    <div id="planos-admin-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando planos…</span></div></div>
+    <div class="resumo">
+      <h3 id="plano-form-titulo">Novo plano</h3>
+      <div class="campo"><label for="pl-nome">Nome do plano</label><input type="text" id="pl-nome" placeholder="Ex.: Plano Fita — manutenção em dia"></div>
+      <div class="campo"><label for="pl-descricao">Descrição</label><textarea id="pl-descricao" placeholder="O que a cliente ganha todo mês."></textarea></div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo"><label for="pl-mensalidade">Mensalidade (R$)</label><input type="number" id="pl-mensalidade" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 159"></div>
+        <div class="campo"><label for="pl-desconto">Desconto nos extras (%)</label><input type="number" id="pl-desconto" min="0" max="90" step="1" inputmode="numeric" value="10"></div>
+      </div>
+      <p class="grupo-rotulo">Serviços inclusos (créditos por mês)</p>
+      <div id="pl-inclusos-lista"><p class="texto-suave">Carregando serviços…</p></div>
+      <p><label class="interruptor"><input type="checkbox" id="pl-ativo" checked> Plano ativo (aparece no site)</label></p>
+      <div class="modal__acoes">
+        <button type="button" class="btn" id="btn-salvar-plano">Salvar plano</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-plano">Limpar / novo</button>
+      </div>
+    </div>
+
+    <h3 class="mt-3">Assinantes</h3>
+    <div id="assinaturas-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando assinantes…</span></div></div>
+
+    <h3 class="mt-3">Pacotes fechados</h3>
+    <div id="pacotes-admin-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando pacotes…</span></div></div>
+    <div class="resumo">
+      <h3 id="pacote-form-titulo">Novo pacote</h3>
+      <div class="campo"><label for="pc-nome">Nome do pacote</label><input type="text" id="pc-nome" placeholder="Ex.: Aplicação + 2 manutenções"></div>
+      <div class="campo"><label for="pc-descricao">Descrição</label><textarea id="pc-descricao" placeholder="O que está incluso e por que vale a pena."></textarea></div>
+      <div class="linha-campos linha-campos--2">
+        <div class="campo"><label for="pc-preco">Preço fechado (R$)</label><input type="number" id="pc-preco" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 649"></div>
+        <div class="campo"><label for="pc-validade">Validade (dias)</label><input type="number" id="pc-validade" min="1" step="1" inputmode="numeric" value="180"></div>
+      </div>
+      <p class="grupo-rotulo">Serviços do pacote</p>
+      <div id="pc-itens-lista"><p class="texto-suave">Carregando serviços…</p></div>
+      <p><label class="interruptor"><input type="checkbox" id="pc-ativo" checked> Pacote ativo (aparece no site)</label></p>
+      <div class="modal__acoes">
+        <button type="button" class="btn" id="btn-salvar-pacote">Salvar pacote</button>
+        <button type="button" class="btn btn--contorno" id="btn-limpar-pacote">Limpar / novo</button>
+      </div>
+    </div>
+
+    <h3 class="mt-3">Vendas de pacotes e saldos</h3>
+    <div id="compras-pacotes-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando vendas…</span></div></div>
+
+    <h3 class="mt-3">Lista de espera</h3>
+    <div id="espera-admin-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando lista de espera…</span></div></div>
+    <h3 class="mt-3">Ofertas recentes</h3>
+    <div id="ofertas-admin-lista"></div>
+
+    <h3 class="mt-3">Atacado para profissionais</h3>
+    <div id="atacado-admin-lista"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando solicitações…</span></div></div>
+  </section>
+
+  <section class="painel-secao oculto" id="aba-whatsapp" aria-labelledby="titulo-whatsapp">
+    <h2 id="titulo-whatsapp">WhatsApp do salão</h2>
+    <p class="passo-sub">Conecte o WhatsApp da Carol lendo o QR code — é o mesmo número que atende as clientes no bot e recebe os lembretes.</p>
+    <div id="wa-erro"></div>
+    <div id="wa-simulado"></div>
+    <div class="wa-grade">
+      <div class="wa-card">
+        <h3>Estado da conexão</h3>
+        <div id="wa-status"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Conferindo a conexão…</span></div></div>
+        <div class="wa-acoes">
+          <button type="button" class="btn" id="wa-btn-conectar">Conectar com QR code</button>
+          <button type="button" class="btn btn--perigo" id="wa-btn-desconectar">Desconectar</button>
+        </div>
+      </div>
+      <div class="wa-card wa-qr">
+        <h3>QR code de conexão</h3>
+        <div id="wa-qr"><p class="wa-qr-vazio">Toque em “Conectar com QR code” para gerar o código.</p></div>
+        <ol class="wa-passos">
+          <li>No celular da Carol, abra o <strong>WhatsApp</strong>.</li>
+          <li>Toque em <strong>Configurações</strong> (ou nos três pontinhos).</li>
+          <li>Toque em <strong>Aparelhos conectados</strong>.</li>
+          <li>Toque em <strong>Conectar um aparelho</strong> e aponte a câmera para o código.</li>
+        </ol>
+        <p class="texto-suave">O código se renova sozinho enquanto você lê. Quando conectar, esta tela mostra “Conectado”.</p>
+      </div>
+    </div>
+
+    <div class="wa-grade">
+      <div class="wa-card">
+        <h3>Modo de envio</h3>
+        <p id="wa-modo-atual">Modo atual: conferindo…</p>
+        <p class="texto-suave">Em <strong>Teste</strong>, nenhuma mensagem real é enviada — tudo fica registrado como simulado. Em <strong>Produção</strong>, as mensagens vão de verdade pelo número conectado.</p>
+        <div class="wa-acoes">
+          <button type="button" class="btn btn--contorno" id="wa-btn-modo-teste">Usar modo Teste</button>
+          <button type="button" class="btn" id="wa-btn-modo-producao">Usar modo Produção</button>
+        </div>
+        <div class="wa-trava">
+          <p><strong>Trava de segurança da produção.</strong> O modo Produção só liga com os dois itens abaixo:</p>
+          <p id="wa-trava-estado">Conferindo a trava…</p>
+        </div>
+      </div>
+      <div class="wa-card">
+        <h3>Número oficial e aval</h3>
+        <div class="campo">
+          <label for="wa-numero-oficial">WhatsApp oficial da Carol (com DDD)</label>
+          <input type="tel" id="wa-numero-oficial" inputmode="tel" placeholder="Ex.: (14) 99837-3935">
+          <p class="ajuda">É o número que as clientes veem. Sem ele confirmado, a produção fica bloqueada.</p>
+        </div>
+        <button type="button" class="btn btn--contorno" id="wa-btn-numero">Salvar número oficial</button>
+        <div class="wa-trava">
+          <p><strong>Aval de Antonio para produção.</strong> Só Antonio liga este aval. Para ligar, marque a caixa e digite <strong>APROVO</strong>:</p>
+          <p><label class="interruptor"><input type="checkbox" id="wa-aprovado"> Aval de produção ligado</label></p>
+          <div class="campo">
+            <label for="wa-confirmacao">Confirmação (digite APROVO)</label>
+            <input type="text" id="wa-confirmacao" placeholder="APROVO" autocomplete="off">
+          </div>
+          <button type="button" class="btn" id="wa-btn-aprovado">Salvar aval</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wa-card mt-2">
+      <h3>Últimos eventos de conexão</h3>
+      <div id="wa-eventos"><p class="texto-suave">Carregando eventos…</p></div>
+    </div>
+  </section>
+
   <section class="painel-secao oculto" id="aba-config" aria-labelledby="titulo-config">
     <h2 id="titulo-config">Configurações</h2>
     <div id="config-erro"></div>
@@ -284,7 +862,11 @@
   </div>
 </footer>
 
-<script src="/js/util.js?v=20261221a"></script>
-<script src="/js/painel.js?v=20261221a"></script>
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/painel.js?v=20261221e"></script>
+<script src="/js/painel-loja.js?v=20261221e"></script>
+<script src="/js/painel-cursos.js?v=20261221e"></script>
+<script src="/js/painel-elo.js?v=20261221e"></script>
+<script src="/js/painel-receita.js?v=20261221e"></script>
 </body>
 </html>

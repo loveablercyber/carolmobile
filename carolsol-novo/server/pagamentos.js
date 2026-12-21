@@ -12,6 +12,11 @@ export function modoPagamentos() {
 }
 
 // Pix copia-e-cola fictício (formato EMV simplificado, claramente de teste).
+// Exportado para a Loja reaproveitar o mesmo Pix simulado (PAYMENTS_MODE).
+export function pixSimuladoTexto(valor, referencia) {
+  return pixSimulado(valor, referencia);
+}
+
 function pixSimulado(valor, referencia) {
   const valorTxt = Number(valor).toFixed(2);
   return `00020126580014BR.GOV.BCB.PIX0136carolsol-teste-${referencia.slice(0, 8)}52040000530398654${String(valorTxt.length).padStart(2, '0')}${valorTxt}5802BR5913CAROL SOL6009SAO PAULO62070503***6304TESTE`;

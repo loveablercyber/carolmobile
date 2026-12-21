@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeto Elo — Doação de cabelos · Carol Sol</title>
+<meta name="description" content="O Projeto Elo transforma doações de cabelo em perucas e autoestima para mulheres em tratamento. Doe, solicite e acompanhe com transparência.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/" aria-label="Carol Sol — início">
+      <img class="topo__logo" src="/assets/logo-carol-sol-topo.svg" alt="Carol Sol" width="186" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Salão</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/cursos">Cursos</a>
+      <a href="/elo" class="ativo" aria-current="page">Projeto Elo</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container hero__grade">
+      <div>
+        <h1>Um gesto seu vira <em>autoestima</em> para outra mulher</h1>
+        <p class="hero__sub">O Projeto Elo recebe doações de cabelo, perucas e produtos, prepara tudo com cuidado e entrega para mulheres em tratamento. Doe, solicite ou acompanhe — com protocolo e transparência em cada etapa.</p>
+        <div class="hero__cta">
+          <a class="btn btn--claro btn--grande" href="#doar">Quero doar</a>
+        </div>
+        <p><a class="btn btn--contorno" href="#solicitar" style="color:var(--creme);border-color:var(--cobre)">Preciso de uma peruca / cabelo</a></p>
+      </div>
+      <div class="hero__cartao">
+        <h3>Transparência do projeto</h3>
+        <div id="elo-numeros-hero"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando números…</span></div></div>
+        <p class="mt-1" style="color:#ecd9cc">Números atualizados pela Carol e exibidos publicamente, sem cadastro.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="titulo-como-funciona">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-como-funciona">Como funciona</h2>
+      <p class="secao__sub">Da doação à entrega, cada etapa é registrada com protocolo.</p>
+      <div class="elo-passos">
+        <article class="elo-passo"><strong>1 · Doação</strong><p>Você registra a doação e recebe um protocolo na hora.</p></article>
+        <article class="elo-passo"><strong>2 · Triagem</strong><p>A Carol avalia o material com carinho e registra a decisão.</p></article>
+        <article class="elo-passo"><strong>3 · Preparo</strong><p>Tudo é higienizado e preparado com respeito e responsabilidade.</p></article>
+        <article class="elo-passo"><strong>4 · Entrega</strong><p>Perucas e kits chegam a quem está em tratamento.</p></article>
+        <article class="elo-passo"><strong>5 · Impacto</strong><p>Autoestima, acolhimento e novos começos — contados na transparência.</p></article>
+      </div>
+      <div id="elo-numeros"></div>
+    </div>
+  </section>
+
+  <section class="secao secao--creme" aria-labelledby="titulo-historias">
+    <div class="container">
+      <h2 class="secao__titulo" id="titulo-historias">Histórias que o Elo conecta</h2>
+      <p class="secao__sub">Quem doa, quem recebe e quem ajuda: uma rede de pessoas somando forças.</p>
+      <div class="elo-historias">
+        <article class="elo-historia">
+          <div class="elo-historia__foto" role="img" aria-label="Imagem ilustrativa de doação de cabelo"></div>
+          <div class="elo-historia__corpo"><h3>De um gesto de amor</h3><p class="texto-suave">De um gesto de amor, nasceu um novo começo: o cabelo doado vira peruca e devolve o espelho para quem enfrenta o tratamento.</p></div>
+        </article>
+        <article class="elo-historia">
+          <div class="elo-historia__foto" role="img" aria-label="Imagem ilustrativa de entrega de peruca"></div>
+          <div class="elo-historia__corpo"><h3>Mais do que cabelo</h3><p class="texto-suave">Receber foi mais do que cabelo: foi autoestima, foi se reconhecer de novo e seguir em frente com coragem.</p></div>
+        </article>
+        <article class="elo-historia">
+          <div class="elo-historia__foto" role="img" aria-label="Imagem ilustrativa de voluntariado"></div>
+          <div class="elo-historia__corpo"><h3>Propósito compartilhado</h3><p class="texto-suave">Ser voluntária me conectou a um propósito: cada mecha preparada carrega o cuidado de muita gente.</p></div>
+        </article>
+      </div>
+      <p class="aviso-ilustrativo">As imagens desta seção são ilustrativas nesta fase de teste. As fotos e histórias reais entram aqui com a autorização de cada participante, conferidas pela Carol.</p>
+    </div>
+  </section>
+
+  <section class="secao" id="doar" aria-labelledby="titulo-doar">
+    <div class="container">
+      <div class="checkout-grade">
+        <section class="painel-passo" aria-labelledby="titulo-doar">
+          <h2 id="titulo-doar">Quero doar</h2>
+          <p class="passo-sub">Preencha e receba seu protocolo. Depois, a Carol combina a entrega pelo seu WhatsApp e você acompanha a triagem em Minha área.</p>
+          <div id="doacao-erro"></div>
+          <form id="form-doacao" novalidate>
+            <div class="campo">
+              <label for="doa-tipo">O que você quer doar?</label>
+              <select id="doa-tipo">
+                <option value="cabelo">Cabelo</option>
+                <option value="peruca">Peruca</option>
+                <option value="produto">Produto / acessório</option>
+                <option value="dinheiro">Doação em dinheiro</option>
+              </select>
+            </div>
+            <div class="linha-campos linha-campos--2">
+              <div class="campo">
+                <label for="doa-nome">Seu nome</label>
+                <input type="text" id="doa-nome" autocomplete="name" placeholder="Ex.: Maria Silva">
+              </div>
+              <div class="campo">
+                <label for="doa-whatsapp">Seu WhatsApp (com DDD)</label>
+                <input type="tel" id="doa-whatsapp" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999">
+              </div>
+            </div>
+            <div class="campo">
+              <label for="doa-email">E-mail (opcional)</label>
+              <input type="email" id="doa-email" autocomplete="email" placeholder="voce@email.com">
+            </div>
+            <div class="campo">
+              <label for="doa-descricao">Conte sobre a doação</label>
+              <textarea id="doa-descricao" placeholder="Ex.: cabelo de aproximadamente 30 cm, sem química, já cortado e amarrado."></textarea>
+              <p class="ajuda">Para cabelo: comprimento aproximado e se tem química (tintura, progressiva) ajudam muito na triagem.</p>
+            </div>
+            <button type="submit" class="btn btn--grande" id="btn-doar">Registrar doação</button>
+          </form>
+          <div id="doacao-sucesso"></div>
+        </section>
+
+        <section class="painel-passo" id="solicitar" aria-labelledby="titulo-solicitar">
+          <h2 id="titulo-solicitar">Solicitar peruca / cabelo</h2>
+          <p class="passo-sub">Se você está em tratamento e precisa de apoio, conte para a gente. A Carol analisa cada pedido com carinho e responde pelo seu WhatsApp.</p>
+          <div id="solicitacao-erro"></div>
+          <form id="form-solicitacao" novalidate>
+            <div class="linha-campos linha-campos--2">
+              <div class="campo">
+                <label for="sol-nome">Seu nome</label>
+                <input type="text" id="sol-nome" autocomplete="name" placeholder="Ex.: Ana Souza">
+              </div>
+              <div class="campo">
+                <label for="sol-whatsapp">Seu WhatsApp (com DDD)</label>
+                <input type="tel" id="sol-whatsapp" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999">
+              </div>
+            </div>
+            <div class="campo">
+              <label for="sol-email">E-mail (opcional)</label>
+              <input type="email" id="sol-email" autocomplete="email" placeholder="voce@email.com">
+            </div>
+            <div class="campo">
+              <label for="sol-necessidade">Sua necessidade</label>
+              <textarea id="sol-necessidade" placeholder="Ex.: estou em tratamento e gostaria de uma peruca de comprimento médio, tom castanho."></textarea>
+              <p class="ajuda">Comprimento, tom e qualquer detalhe que ajude a Carol a preparar o melhor para você.</p>
+            </div>
+            <button type="submit" class="btn btn--grande" id="btn-solicitar">Enviar solicitação</button>
+          </form>
+          <div id="solicitacao-sucesso"></div>
+        </section>
+      </div>
+
+      <section class="painel-passo" aria-labelledby="titulo-acompanhar">
+        <h2 id="titulo-acompanhar">Acompanhar meu protocolo</h2>
+        <p class="passo-sub">Já registrou? Consulte aqui com o protocolo e o WhatsApp usado — ou entre em <a href="/minha-area">Minha área</a> para ver tudo junto (agendamentos, pedidos, cursos e Elo).</p>
+        <div class="linha-campos linha-campos--2">
+          <div class="campo">
+            <label for="aco-protocolo">Protocolo</label>
+            <input type="text" id="aco-protocolo" placeholder="ELO-2026-0001" style="text-transform:uppercase">
+          </div>
+          <div class="campo">
+            <label for="aco-whatsapp">WhatsApp do registro</label>
+            <input type="tel" id="aco-whatsapp" inputmode="tel" placeholder="(14) 99999-9999">
+          </div>
+        </div>
+        <button type="button" class="btn" id="btn-acompanhar">Consultar andamento</button>
+        <div id="acompanhar-resultado" class="mt-2"></div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__marca">
+        <img src="/assets/monograma-cs-transparente.svg" alt="Monograma Carol Sol" width="74" height="74">
+        <h3>Projeto Elo · Carol Sol</h3>
+        <p>Doação de cabelos e apoio a mulheres em tratamento — Bauru/SP.</p>
+      </div>
+      <div>
+        <h3>Participe</h3>
+        <ul>
+          <li><a href="#doar">Quero doar</a></li>
+          <li><a href="#solicitar">Solicitar peruca / cabelo</a></li>
+          <li><a href="/minha-area">Acompanhar na Minha área</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fale com a gente</h3>
+        <ul>
+          <li><a href="#" data-whats data-whats-texto="Olá, Carol! Quero saber mais sobre o Projeto Elo.">WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></li>
+          <li><a href="/">Salão Carol Sol</a></li>
+          <li><a href="/cursos">Invisible Academy — cursos</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rodape__base">© <span id="ano">2026</span> Projeto Elo · Carol Sol — Bauru/SP.</div>
+  </div>
+</footer>
+
+<a class="whats-flutuante" href="#" data-whats data-whats-texto="Olá, Carol! Quero saber mais sobre o Projeto Elo." aria-label="Falar com a Carol Sol no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.4c1.7.9 3.7 1.4 5.8 1.4 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm5.9 16.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+</a>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/elo.js?v=20261221e"></script>
+</body>
+</html>

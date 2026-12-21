@@ -4,6 +4,9 @@
 import { fileURLToPath } from 'node:url';
 import { transacao, fecharPool } from '../server/db.js';
 import { hashSenha } from '../server/auth.js';
+import { seedLoja } from './seed-loja.js';
+import { seedCursos } from './seed-cursos.js';
+import { seedReceita } from './seed-receita.js';
 
 const GRAMAS = [100, 150, 200, 250, 300, 350];
 const COMP_CURTO = '60/65/70 cm';
@@ -370,6 +373,9 @@ export async function seed() {
     }
 
     console.log(`[seed] catálogo aplicado: ${CATALOGO.categorias.length} categorias, ${CATALOGO.servicos.length} serviços, ${CATALOGO.opcionais.length} opcionais. Admin inicial: ${adminCriado ? 'criado' : 'já existia ou envs ausentes'}.`);
+    await seedLoja(client);
+    await seedCursos(client);
+    await seedReceita(client);
     return { adminCriado };
   });
 }

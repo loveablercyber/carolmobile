@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sol Hair Closet — Loja Carol Sol · Bauru</title>
+<meta name="description" content="Cabelos, fibras e produtos de cuidado da Sol Hair Closet, a loja da Carol Sol. Pix com 5% de desconto e frete grátis a partir de R$ 299.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/loja" aria-label="Sol Hair Closet — início">
+      <img class="topo__logo topo__logo--loja" src="/assets/sol-hair-closet-logo-transparent.png" alt="Sol Hair Closet" width="110" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Salão</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja" class="ativo" aria-current="page">Loja</a>
+      <a href="/cursos">Cursos</a>
+      <a href="/elo">Projeto Elo</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+    <button type="button" class="btn-sacola" data-abrir-sacola aria-label="Abrir sacola de compras">
+      Sacola <span class="sacola-contador oculto" data-sacola-contador>0</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="loja-hero">
+    <div class="container">
+      <h1>Cabelos e cuidados para manter seu mega hair perfeito</h1>
+      <p>Fibra russa, apliques, perucas e cuidados selecionados pela Carol Sol. <strong>Pix com 5% de desconto</strong> e <strong>frete grátis a partir de R$ 299</strong>. Produtos importados são sob encomenda, com prazo exibido em cada item.</p>
+      <div class="loja-busca">
+        <div class="campo">
+          <label for="loja-busca" style="color:var(--creme)">Buscar produto</label>
+          <input type="text" id="loja-busca" placeholder="Ex.: fibra russa, óleo, lace…" autocomplete="off">
+        </div>
+      </div>
+      <div class="loja-categorias" id="loja-categorias" role="group" aria-label="Categorias da loja"></div>
+    </div>
+  </section>
+
+  <section class="secao">
+    <div class="container">
+      <h2 class="secao__titulo">Vitrine</h2>
+      <p class="secao__sub" id="loja-resumo">Carregando produtos…</p>
+      <div id="loja-erro"></div>
+      <div id="loja-produtos"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando a vitrine…</span></div></div>
+      <p class="aviso-ilustrativo">As fotos dos produtos são ilustrativas nesta fase de teste e serão substituídas pelas fotos reais conferidas pela Carol. Preços e prazos são os exibidos em cada produto.</p>
+    </div>
+  </section>
+
+  <section class="secao" id="para-profissionais">
+    <div class="container">
+      <h2 class="secao__titulo">Para profissionais — atacado</h2>
+      <p class="secao__sub">É cabeleireira ou trabalha com mega hair? Compre fibra, cabelo e cuidados com preço de atacado na Sol Hair Closet. Cadastre seu interesse: a Carol confere e libera os preços de profissional para o seu cadastro — eles aparecem automaticamente na loja quando você entra na sua área.</p>
+      <div class="resumo">
+        <div id="atacado-erro"></div>
+        <div id="atacado-sucesso"></div>
+        <div class="campo">
+          <label for="atacado-nome">Seu nome</label>
+          <input type="text" id="atacado-nome" autocomplete="name" placeholder="Ex.: Maria Silva">
+        </div>
+        <div class="campo">
+          <label for="atacado-telefone">WhatsApp (com DDD)</label>
+          <input type="tel" id="atacado-telefone" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999">
+        </div>
+        <div class="campo">
+          <label for="atacado-mensagem">Conte um pouco do seu trabalho (opcional)</label>
+          <input type="text" id="atacado-mensagem" placeholder="Ex.: salão no centro de Bauru, compro fibra toda semana">
+        </div>
+        <button type="button" class="btn btn--bloco" id="btn-atacado">Solicitar preços de atacado</button>
+        <p class="texto-suave">O atacado vale a partir da quantidade mínima de cada produto. A aprovação é feita pela Carol no painel; você acompanha o status em <a href="/minha-area">Minha área</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__loja">
+        <img src="/assets/sol-hair-closet-logo-transparent.png" alt="Sol Hair Closet" width="190">
+        <p class="mt-1">A loja da Carol Sol · Mega Hair — Vila Souto, Bauru/SP.</p>
+      </div>
+      <div>
+        <h3>Compre com segurança</h3>
+        <ul>
+          <li>Pix com 5% de desconto</li>
+          <li>Frete grátis a partir de R$ 299</li>
+          <li>Importados com prazo internacional exibido</li>
+          <li>Acompanhe seu pedido em Minha área</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fale com a gente</h3>
+        <ul>
+          <li><a href="#" data-whats data-whats-texto="Olá, Carol! Tenho uma dúvida sobre a loja.">WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></li>
+          <li><a href="/agendar">Agendar no salão</a></li>
+          <li><a href="/minha-area">Meus pedidos</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rodape__base">© <span id="ano">2026</span> Sol Hair Closet · Carol Sol — Bauru/SP.</div>
+  </div>
+</footer>
+
+<a class="whats-flutuante" href="#" data-whats data-whats-texto="Olá, Carol! Tenho uma dúvida sobre a loja." aria-label="Falar com a Carol Sol no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.4c1.7.9 3.7 1.4 5.8 1.4 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm5.9 16.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+</a>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/sacola.js?v=20261221e"></script>
+<script src="/js/loja.js?v=20261221e"></script>
+</body>
+</html>

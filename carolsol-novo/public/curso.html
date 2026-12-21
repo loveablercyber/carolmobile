@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curso — Invisible Academy · Carol Sol</title>
+<meta name="description" content="Grade completa, preço, kit de materiais e matrícula rápida do curso da Invisible Academy.">
+<link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=20261221e">
+</head>
+<body>
+
+<header class="topo">
+  <div class="container topo__interno">
+    <a class="topo__marca" href="/cursos" aria-label="Invisible Academy — início">
+      <img class="topo__logo topo__logo--cursos" src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="214" height="48">
+    </a>
+    <nav class="topo__nav" aria-label="Navegação principal">
+      <a href="/">Salão</a>
+      <a href="/agendar">Agendar</a>
+      <a href="/planos">Planos</a>
+      <a href="/loja">Loja</a>
+      <a href="/cursos" class="ativo" aria-current="page">Cursos</a>
+      <a href="/elo">Projeto Elo</a>
+      <a href="/minha-area">Minha área</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div id="curso-carregando"><div class="carregando"><span class="girando" aria-hidden="true"></span><span>Carregando o curso…</span></div></div>
+  <div id="curso-conteudo" class="oculto">
+    <div class="curso-topo">
+      <div>
+        <div class="curso-foto"><img id="curso-foto" src="" alt=""></div>
+        <p class="aviso-ilustrativo">Foto ilustrativa nesta fase de teste — a foto real entra com a conferência da Carol.</p>
+      </div>
+      <div>
+        <p><span class="etiqueta etiqueta--cobre" id="curso-nivel"></span>
+           <span class="etiqueta" id="curso-carga"></span>
+           <span class="etiqueta" id="curso-aulas"></span>
+           <span class="etiqueta etiqueta--ok">Certificado</span></p>
+        <h1 id="curso-titulo" style="font-size:clamp(1.8rem,5vw,2.6rem)"></h1>
+        <p class="secao__sub" id="curso-subtitulo"></p>
+        <p id="curso-descricao"></p>
+        <p class="curso-card__preco" id="curso-preco"></p>
+        <div id="curso-minha-matricula"></div>
+        <div id="curso-cta"></div>
+      </div>
+    </div>
+
+    <h2>Grade completa do curso</h2>
+    <p class="secao__sub">Todas as aulas estão listadas abaixo. A aula marcada como <strong>demonstração gratuita</strong> você assiste agora, sem se matricular.</p>
+    <div id="curso-grade"></div>
+
+    <section class="painel-passo" id="matricula" aria-labelledby="titulo-matricula">
+      <h2 id="titulo-matricula">Matricule-se</h2>
+      <p class="passo-sub">Nome e WhatsApp — sem senha longa. O acesso abre com o código enviado ao seu WhatsApp, na sua área (o mesmo login dos agendamentos e pedidos).</p>
+      <div id="matricula-erro"></div>
+      <div id="matricula-form">
+        <div class="linha-campos linha-campos--2">
+          <div class="campo">
+            <label for="mat-nome">Seu nome completo</label>
+            <input type="text" id="mat-nome" autocomplete="name" placeholder="Ex.: Maria Silva">
+            <p class="ajuda">É o nome que vai no seu certificado.</p>
+          </div>
+          <div class="campo">
+            <label for="mat-telefone">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="mat-telefone" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="mat-email">E-mail (opcional)</label>
+          <input type="email" id="mat-email" autocomplete="email" placeholder="voce@email.com">
+        </div>
+        <div id="mat-kit"></div>
+        <div id="mat-endereco" class="oculto">
+          <p class="grupo-rotulo">Entrega do kit</p>
+          <p class="texto-suave">Preencha para receber em casa, ou deixe vazio para retirar no salão (sem frete).</p>
+          <div class="linha-campos linha-campos--2">
+            <div class="campo"><label for="mat-cep">CEP</label><input type="text" id="mat-cep" inputmode="numeric" placeholder="17000-000"></div>
+            <div class="campo"><label for="mat-rua">Rua / avenida</label><input type="text" id="mat-rua" placeholder="Rua das Flores"></div>
+          </div>
+          <div class="linha-campos linha-campos--3">
+            <div class="campo"><label for="mat-numero">Número</label><input type="text" id="mat-numero" placeholder="100"></div>
+            <div class="campo"><label for="mat-bairro">Bairro</label><input type="text" id="mat-bairro" placeholder="Centro"></div>
+            <div class="campo"><label for="mat-cidade">Cidade</label><input type="text" id="mat-cidade" placeholder="Bauru"></div>
+          </div>
+          <div class="campo"><label for="mat-estado">UF</label><input type="text" id="mat-estado" maxlength="2" placeholder="SP"></div>
+        </div>
+        <div class="cupom-linha">
+          <input type="text" id="mat-cupom" placeholder="Cupom de desconto (opcional)" aria-label="Cupom de desconto">
+          <button type="button" class="btn btn--contorno" id="btn-mat-cupom">Aplicar cupom</button>
+        </div>
+        <div id="mat-resumo"></div>
+        <button type="button" class="btn btn--grande" id="btn-matricular">Matricular e gerar Pix</button>
+        <p class="texto-suave mt-1">Ao se matricular, seu perfil é criado automaticamente pelo WhatsApp. Você acompanha aulas, progresso e certificado em Minha área.</p>
+      </div>
+      <div id="matricula-pix" class="oculto"></div>
+    </section>
+  </div>
+  <div id="curso-erro"></div>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <div class="rodape__grade">
+      <div class="rodape__marca">
+        <img src="/assets/invisible-academy-logo-claro.svg" alt="Invisible Academy" width="190" style="width:190px;height:auto">
+        <h3>Invisible Academy</h3>
+        <p>Escola de mega hair da Carol Sol — Bauru/SP.</p>
+      </div>
+      <div>
+        <h3>Cursos</h3>
+        <ul>
+          <li><a href="/cursos">Todos os cursos</a></li>
+          <li><a href="/minha-area">Área da aluna</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Fale com a gente</h3>
+        <ul>
+          <li><a href="#" data-whats data-whats-texto="Olá, Carol! Quero saber sobre este curso da Invisible Academy.">WhatsApp <span data-whats-numero>(14) 99837-3935</span></a></li>
+          <li><a href="/elo">Projeto Elo</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rodape__base">© <span id="ano">2026</span> Invisible Academy · Carol Sol — Bauru/SP.</div>
+  </div>
+</footer>
+
+<a class="whats-flutuante" href="#" data-whats data-whats-texto="Olá, Carol! Quero saber sobre este curso da Invisible Academy." aria-label="Falar com a Carol Sol no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.4c1.7.9 3.7 1.4 5.8 1.4 6.6 0 12-5.3 12-11.9C28 8.3 22.6 3 16 3zm5.9 16.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3z"/></svg>
+</a>
+
+<script src="/js/util.js?v=20261221e"></script>
+<script src="/js/curso.js?v=20261221e"></script>
+</body>
+</html>

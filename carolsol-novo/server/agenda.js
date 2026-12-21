@@ -4,12 +4,29 @@ import { query, queryUm, transacao, getConfig, registrarEvento } from './db.js';
 import { validarSelecao, montarSnapshot } from './catalogo.js';
 import { slotsLivres } from './precos.js';
 import { agendarLembretesDoAgendamento, cancelarLembretesDoAgendamento } from './lembretes.js';
+import { consumirBeneficioTx, devolverBeneficioTx } from './beneficio.js';
+import { oferecerVagaLiberada } from './espera.js';
 import {
   normalizarTelefone, dataValida, dataLocalDe, somarDias, gerarToken, hashToken,
   arredondarDinheiro, ErroApi,
 } from './util.js';
 
 const LOCK_AGENDA = 727272; // advisory lock da agenda única
+
+// Oferta à lista de espera dentro de savepoint: uma falha na espera nunca
+// derruba o cancelamento/remarcação que liberou a vaga.
+async function oferecerVagaSeguro(client, args) {
+  await client.query('savepoint espera_oferta');
+  try {
+    const oferta = await oferecerVagaLiberada(client, args);
+    await client.query('release savepoint espera_oferta');
+    return oferta;
+  } catch (err) {
+    await client.query('rollback to savepoint espera_oferta').catch(() => {});
+    console.error('[espera] falha ao oferecer vaga:', err.message);
+    return null;
+  }
+}
 
 async function ocupadosDoDia(data, client = null, ignorarAgendamentoId = null) {
   const texto = `select inicio, fim from agendamentos
@@ -50,6 +67,7 @@ async function upsertCliente(client, nome, telefone) {
 export async function criarAgendamento({
   nome, telefone: telefoneBruto, servicoId, grade = null, ajusteId = null,
   opcionais = [], inicio: inicioBruto, canal = 'site', liberacaoToken = null,
+  beneficio = 'auto',
 }) {
   const telefone = normalizarTelefone(telefoneBruto);
   if (!telefone) throw new ErroApi('Informe um WhatsApp válido com DDD.');
@@ -81,14 +99,6 @@ export async function criarAgendamento({
     return criarAgendamentoAvaliacao({ nome, telefone, servico, selecao, inicio, canal, config });
   }
 
-  const sinalFinal = abatimento > 0 ? Math.max(0, arredondarDinheiro(sinal.valor - abatimento)) : sinal.valor;
-  const snapshot = montarSnapshot({
-    servico, calculo, sinal: { ...sinal, valor: sinalFinal }, config,
-    extra: abatimento > 0
-      ? { abatimento_avaliacao: abatimento, avaliacao_id: avaliacao.id, saldo_no_dia: arredondarDinheiro(calculo.precoTotal - sinalFinal - Math.max(0, abatimento - sinal.valor)) }
-      : {},
-  });
-
   return transacao(async (client) => {
     await client.query('select pg_advisory_xact_lock($1)', [LOCK_AGENDA]);
     const cliente = await upsertCliente(client, nome, telefone);
@@ -98,16 +108,41 @@ export async function criarAgendamento({
     if (!livres.some((s) => s.inicio.getTime() === inicio.getTime())) {
       throw new ErroApi('Esse horário não está mais disponível. Escolha outro, por favor.', 409);
     }
+    // Etapa 4: benefício (crédito do plano / saldo de pacote / desconto em
+    // extras) consumido na mesma transação. Crédito/saldo cobrem a base e
+    // dispensam o sinal; o abatimento da avaliação incide sobre o sinal
+    // restante (se o benefício já zerou o sinal, fica registrado sem uso).
+    const beneficioAplicado = await consumirBeneficioTx(client, {
+      clienteId: cliente.id, servico, calculo, escolha: beneficio,
+    });
+    const precoFinal = beneficioAplicado.totalPagar;
+    const sinalBase = beneficioAplicado.sinal.valor;
+    const sinalFinal = abatimento > 0 ? Math.max(0, arredondarDinheiro(sinalBase - abatimento)) : sinalBase;
+    const snapshot = montarSnapshot({
+      servico, calculo, sinal: { ...sinal, valor: sinalFinal }, config,
+      extra: {
+        ...(beneficioAplicado.snapshot ? { beneficio: beneficioAplicado.snapshot } : {}),
+        ...(abatimento > 0
+          ? {
+              abatimento_avaliacao: abatimento, avaliacao_id: avaliacao.id,
+              saldo_no_dia: arredondarDinheiro(precoFinal - sinalFinal - Math.max(0, abatimento - sinalBase)),
+              ...(sinalBase === 0 ? { abatimento_nao_utilizado: abatimento } : {}),
+            }
+          : {}),
+      },
+    });
+    snapshot.preco_total = precoFinal;
     let agendamento;
     try {
       const r = await client.query(
         `insert into agendamentos
-           (cliente_id, servico_id, inicio, duracao_min, preco_total, sinal_valor, sinal_status, status, canal, snapshot, avaliacao_id)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
-        [cliente.id, servico.id, inicio, calculo.duracaoMin, calculo.precoTotal, sinalFinal,
+           (cliente_id, servico_id, inicio, duracao_min, preco_total, sinal_valor, sinal_status, status, canal, snapshot, avaliacao_id, assinatura_credito_id, pacote_saldo_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
+        [cliente.id, servico.id, inicio, calculo.duracaoMin, precoFinal, sinalFinal,
          sinalFinal > 0 ? 'aguardando' : 'nao_exigido',
          sinalFinal > 0 ? 'aguardando_sinal' : 'confirmado',
-         canal, JSON.stringify(snapshot), avaliacao?.id ?? null]);
+         canal, JSON.stringify(snapshot), avaliacao?.id ?? null,
+         beneficioAplicado.creditoId, beneficioAplicado.saldoId]);
       agendamento = r.rows[0];
     } catch (err) {
       if (err.code === '23P01') throw new ErroApi('Esse horário acabou de ser reservado. Escolha outro, por favor.', 409);
@@ -131,8 +166,10 @@ export async function criarAgendamento({
     if (agendamento.status === 'confirmado') {
       await agendarLembretesDoAgendamento(agendamento, cliente, config, client);
     }
-    await registrarEvento('agendamento_criado', agendamento.id, { canal, servico: servico.codigo }, client);
-    return { agendamento, cliente, tipo: 'servico' };
+    await registrarEvento('agendamento_criado', agendamento.id, {
+      canal, servico: servico.codigo, beneficio: beneficioAplicado.tipo,
+    }, client);
+    return { agendamento, cliente, tipo: 'servico', beneficio: beneficioAplicado.snapshot };
   });
 }
 
@@ -261,7 +298,12 @@ export async function remarcarAgendamento({ agendamentoId, novoInicio, clienteId
       await agendarLembretesDoAgendamento(atualizado, cliente, config, client);
     }
     await registrarEvento('agendamento_remarcado', atual.id, { de: atual.inicio, para: inicio }, client);
-    return { agendamento: atualizado, cliente };
+    // Etapa 4: o horário antigo liberado é oferecido à lista de espera.
+    const oferta = await oferecerVagaSeguro(client, {
+      agendamentoLiberado: atual, inicioLiberado: atual.inicio,
+      duracaoLiberadaMin: atual.duracao_min, config,
+    });
+    return { agendamento: atualizado, cliente, oferta_espera: oferta };
   });
 }
 
@@ -281,9 +323,17 @@ export async function cancelarAgendamento({ agendamentoId, clienteId = null, ori
     const u = await client.query(
       `update agendamentos set status = 'cancelado' where id = $1 returning *`, [atual.id]);
     await cancelarLembretesDoAgendamento(atual.id, client);
+    // Etapa 4: cancelar devolve crédito/saldo consumidos e oferece a vaga
+    // liberada à lista de espera (oferta de 2h, mensagem registrada).
+    await devolverBeneficioTx(client, atual);
     await registrarEvento('agendamento_cancelado', atual.id, { origem, horas_antes: Math.round(horasAntes), destino_sinal: destinoSinal }, client);
+    const config = await getConfig();
+    const oferta = await oferecerVagaSeguro(client, {
+      agendamentoLiberado: atual, inicioLiberado: atual.inicio,
+      duracaoLiberadaMin: atual.duracao_min, config,
+    });
     const cliente = (await client.query('select * from clientes where id = $1', [atual.cliente_id])).rows[0];
-    return { agendamento: u.rows[0], cliente, destinoSinal };
+    return { agendamento: u.rows[0], cliente, destinoSinal, oferta_espera: oferta };
   });
 }
 

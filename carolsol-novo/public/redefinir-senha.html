@@ -19,7 +19,9 @@
     border: 1px solid #e5d5c3; border-radius: 16px; padding: 28px 24px;
     box-shadow: 0 8px 30px rgba(34, 23, 19, 0.12);
   }
-  .marca { text-align: center; letter-spacing: 0.35em; font-weight: 700; color: #6b4a3a; margin: 0 0 4px; }
+  .topo-marca { margin: 0 0 16px; }
+  .topo-marca a { display: inline-flex; align-items: center; min-height: 52px; }
+  .topo-marca img { height: 48px; width: auto; max-width: 248px; }
   h1 { font-size: 26px; margin: 8px 0 12px; text-align: center; }
   p { margin: 0 0 14px; }
   .aviso { background: #f3e7d7; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
@@ -45,8 +47,10 @@
 </style>
 </head>
 <body>
+<header class="topo-marca">
+  <a href="/" aria-label="Carol Sol — início"><img src="/assets/logo-carol-sol-topo-escuro.svg" alt="Carol Sol" width="186" height="48"></a>
+</header>
 <main class="cartao">
-  <p class="marca">CAROL SOL</p>
   <h1>Redefinir a senha do painel</h1>
   <p class="aviso">Este link é de <strong>uso único</strong> e expira em poucos minutos.
      Depois de salvar, a Carol troca a senha no primeiro acesso ao painel.</p>

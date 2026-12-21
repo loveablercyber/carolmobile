@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 266 52" role="img" aria-label="Invisible Academy">
+  <!-- Invisible Academy (cursos) — símbolo livro+estrela e cores fiéis ao
+       componente oficial InvisibleLogo (cobre #C97945), fundo transparente. -->
+  <g transform="translate(2 3)">
+    <path d="M21 4 C22 8 24 10 27 11 C24 12 22 14 21 18 C20 14 18 12 15 11 C18 10 20 8 21 4Z" fill="#C97945"/>
+    <path d="M6 20 C6 18 8 17 10 17 L20 17 L20 40 L10 40 C8 40 6 39 6 37 Z" stroke="#C97945" stroke-width="1.2" fill="none"/>
+    <path d="M36 20 C36 18 34 17 32 17 L21 17 L21 40 L32 40 C34 40 36 39 36 37 Z" stroke="#C97945" stroke-width="1.2" fill="none"/>
+    <line x1="21" y1="17" x2="21" y2="40" stroke="#C97945" stroke-width="1"/>
+  </g>
+  <text x="54" y="22" fill="#C97945" font-family="Georgia,'Playfair Display',serif" font-size="21" letter-spacing="4.4">INVISIBLE</text>
+  <text x="54" y="39" fill="#C97945" font-family="Georgia,'Playfair Display',serif" font-size="12.5" letter-spacing="6.4">ACADEMY</text>
+  <text x="54" y="50" fill="#6B4A3A" font-family="Arial,'Jost',sans-serif" font-size="6.4" letter-spacing="1.8">FORMAÇÃO EM MEGA HAIR DE ALTO PADRÃO</text>
+</svg>

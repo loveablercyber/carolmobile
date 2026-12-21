@@ -14,9 +14,17 @@ import {
   gerarCodigoAcesso, verificarCodigoAcesso, criarSessaoCliente, exigirCliente,
   cookieApagar, validarTokenRedefinicaoAdmin, redefinirSenhaAdminComToken,
 } from './auth.js';
-import { processarWebhookWhatsApp, enviarMensagemWhatsApp, modoWhatsApp } from './whatsapp.js';
+import { processarWebhookWhatsApp, enviarMensagemWhatsApp, modoWhatsApp, carregarModoWhatsApp } from './whatsapp.js';
+import {
+  adminWhatsAppStatus, adminWhatsAppConectar, adminWhatsAppDesconectar,
+  adminWhatsAppModo, adminWhatsAppNumeroOficial, adminWhatsAppProducaoAprovado,
+} from './whatsapp-config.js';
 import { iniciarWorkerLembretes, pararWorkerLembretes } from './lembretes.js';
 import * as admin from './admin.js';
+import * as loja from './loja.js';
+import * as cursos from './cursos.js';
+import * as elo from './elo.js';
+import * as receita from './receita.js';
 import { ErroApi } from './util.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
@@ -144,6 +152,33 @@ rota('POST', '/api/cotacao', async (req, res) => {
   const selecao = await validarSelecao(corpo.servico_id, {
     grade: corpo.grade ?? null, ajuste_id: corpo.ajuste_id ?? null, opcionais: corpo.opcionais ?? [],
   });
+  // Etapa 4: com telefone, mostra benefícios disponíveis e o total com o
+  // benefício escolhido (prévia — nada é consumido na cotação).
+  let beneficios = null;
+  let comBeneficio = null;
+  if (corpo.telefone && !selecao.servico.precisa_avaliacao) {
+    beneficios = await receita.beneficiosParaCotacao(corpo.telefone, corpo.servico_id).catch(() => null);
+    if (beneficios) {
+      const { aplicarBeneficio } = await import('./receita-precos.js');
+      const escolha = corpo.beneficio ?? 'auto';
+      let tipo = null;
+      if (escolha !== 'nenhum') {
+        if (escolha === 'assinatura' && beneficios.assinatura?.credito?.restantes > 0) tipo = 'assinatura_credito';
+        else if (escolha === 'pacote' && beneficios.pacote?.restantes > 0) tipo = 'pacote';
+        else if (escolha === 'auto' && beneficios.assinatura?.credito?.restantes > 0) tipo = 'assinatura_credito';
+        else if (escolha === 'auto' && beneficios.pacote?.restantes > 0) tipo = 'pacote';
+        else if (beneficios.assinatura?.vigente && beneficios.assinatura.desconto_extras_pct > 0) tipo = 'assinatura_desconto';
+      }
+      const aplicado = aplicarBeneficio(selecao.calculo, {
+        tipo: tipo === 'assinatura_desconto' ? null : tipo,
+        descontoExtrasPct: beneficios.assinatura?.vigente ? beneficios.assinatura.desconto_extras_pct : 0,
+      });
+      comBeneficio = {
+        tipo, total: aplicado.totalPagar, componentes: aplicado.componentes,
+        sem_sinal: aplicado.semSinal,
+      };
+    }
+  }
   responderJson(res, 200, {
     preco_total: selecao.calculo.precoTotal,
     duracao_min: selecao.calculo.duracaoMin,
@@ -151,6 +186,8 @@ rota('POST', '/api/cotacao', async (req, res) => {
     opcionais: selecao.calculo.itensOpcionais,
     sinal: selecao.sinal,
     precisa_avaliacao: selecao.servico.precisa_avaliacao,
+    beneficios,
+    com_beneficio: comBeneficio,
   });
 });
 
@@ -162,9 +199,11 @@ rota('POST', '/api/agendamentos', async (req, res) => {
     grade: corpo.grade ?? null, ajusteId: corpo.ajuste_id ?? null,
     opcionais: corpo.opcionais ?? [], inicio: corpo.inicio, canal: 'site',
     liberacaoToken: corpo.liberacao ?? null,
+    beneficio: ['auto', 'assinatura', 'pacote', 'nenhum'].includes(corpo.beneficio) ? corpo.beneficio : 'auto',
   });
   responderJson(res, 201, {
     agendamento: resultado.agendamento, tipo: resultado.tipo,
+    beneficio: resultado.beneficio ?? null,
     ambiente_teste: modoPagamentos() === 'simulado',
   });
 });
@@ -222,7 +261,11 @@ rota('GET', '/api/cliente/me', async (req, res) => {
     .filter((f) => f.retorno_em && new Date(f.retorno_em) > hoje)
     .sort((a, b) => new Date(a.retorno_em) - new Date(b.retorno_em))[0] ?? null;
   responderJson(res, 200, {
-    cliente: { nome: cliente.nome, telefone: cliente.telefone },
+    cliente: {
+      nome: cliente.nome, telefone: cliente.telefone,
+      profissional: cliente.profissional === true,
+      atacado_status: cliente.atacado_status ?? 'nenhum',
+    },
     agendamentos_futuros: futuros,
     historico, fichas,
     lembrete_retorno: lembreteRetorno
@@ -443,6 +486,443 @@ rota('POST', '/api/admin/conversas/:telefone/reativar', async (req, res, params)
 });
 rota('GET', '/api/admin/eventos', async (req, res) => responderJson(res, 200, await admin.adminEventos(req)));
 
+// --------------------------------------------------------------------- Loja
+// Páginas da loja (URLs limpas): /loja, /loja/produto/:slug, /loja/checkout
+rota('GET', '/loja/produto/:slug', async (req, res) => {
+  await servirArquivo(res, join(PUBLIC_DIR, 'loja-produto.html'));
+});
+rota('GET', '/loja/checkout', async (req, res) => {
+  await servirArquivo(res, join(PUBLIC_DIR, 'loja-checkout.html'));
+});
+
+// API pública da loja
+rota('GET', '/api/loja/categorias', async (req, res) => {
+  responderJson(res, 200, await loja.listarCategoriasLoja());
+});
+rota('GET', '/api/loja/produtos', async (req, res, params, url) => {
+  responderJson(res, 200, await loja.listarProdutosLoja(req, {
+    busca: url.searchParams.get('busca') ?? '',
+    categoria: url.searchParams.get('categoria') ?? '',
+  }));
+});
+rota('GET', '/api/loja/produtos/:slug', async (req, res, params) => {
+  responderJson(res, 200, await loja.buscarProdutoLoja(req, decodeURIComponent(params.slug)));
+});
+rota('POST', '/api/loja/sacola/validar', async (req, res) => {
+  responderJson(res, 200, await loja.validarSacolaPublica(req, await lerCorpo(req)));
+});
+rota('POST', '/api/loja/checkout', async (req, res) => {
+  responderJson(res, 201, await loja.checkoutLoja(await lerCorpo(req)));
+});
+rota('POST', '/api/loja/pedidos/:id/confirmar-teste', async (req, res, params) => {
+  responderJson(res, 200, await loja.confirmarPagamentoPedido(params.id));
+});
+rota('GET', '/api/loja/meus-pedidos', async (req, res) => {
+  responderJson(res, 200, await loja.meusPedidos(req));
+});
+rota('GET', '/api/loja/meus-pedidos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.meuPedidoDetalhe(req, params.id));
+});
+rota('POST', '/api/loja/meus-pedidos/:id/recompra', async (req, res, params) => {
+  responderJson(res, 200, await loja.recompra(req, params.id));
+});
+rota('GET', '/api/loja/favoritos', async (req, res) => {
+  responderJson(res, 200, await loja.listarFavoritos(req));
+});
+rota('POST', '/api/loja/favoritos', async (req, res) => {
+  responderJson(res, 201, await loja.adicionarFavorito(req, await lerCorpo(req)));
+});
+rota('DELETE', '/api/loja/favoritos/:produtoId', async (req, res, params) => {
+  responderJson(res, 200, await loja.removerFavorito(req, params.produtoId));
+});
+rota('GET', '/api/loja/enderecos', async (req, res) => {
+  responderJson(res, 200, await loja.listarEnderecos(req));
+});
+rota('POST', '/api/loja/enderecos', async (req, res) => {
+  responderJson(res, 201, await loja.salvarEndereco(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/loja/enderecos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.salvarEndereco(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/loja/enderecos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.excluirEndereco(req, params.id));
+});
+
+// API Admin da loja (sessão admin)
+rota('GET', '/api/admin/loja/pedidos', async (req, res, params, url) => {
+  responderJson(res, 200, await loja.adminListarPedidos(req, url.searchParams.get('status') ?? ''));
+});
+rota('GET', '/api/admin/loja/pedidos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminDetalhePedido(req, params.id));
+});
+rota('POST', '/api/admin/loja/pedidos/:id/status', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminMudarStatusPedido(req, params.id, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/loja/pedidos/:id/fornecedor', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminAtualizarFornecedor(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/loja/produtos', async (req, res) => {
+  responderJson(res, 200, await loja.adminListarProdutos(req));
+});
+rota('POST', '/api/admin/loja/produtos', async (req, res) => {
+  responderJson(res, 201, await loja.adminSalvarProduto(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/loja/produtos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminSalvarProduto(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/loja/produtos/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminExcluirProduto(req, params.id));
+});
+rota('POST', '/api/admin/loja/produtos/:id/estoque', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminAjustarEstoque(req, params.id, await lerCorpo(req)));
+});
+rota('POST', '/api/admin/loja/categorias', async (req, res) => {
+  responderJson(res, 201, await loja.adminSalvarCategoriaLoja(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/loja/categorias/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminSalvarCategoriaLoja(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/loja/categorias/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminExcluirCategoriaLoja(req, params.id));
+});
+rota('GET', '/api/admin/loja/cupons', async (req, res) => {
+  responderJson(res, 200, await loja.adminListarCupons(req));
+});
+rota('POST', '/api/admin/loja/cupons', async (req, res) => {
+  responderJson(res, 201, await loja.adminSalvarCupom(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/loja/cupons/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminSalvarCupom(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/loja/cupons/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminExcluirCupom(req, params.id));
+});
+rota('GET', '/api/admin/loja/importacoes', async (req, res) => {
+  responderJson(res, 200, await loja.adminListarImportacoes(req));
+});
+rota('POST', '/api/admin/loja/importacoes', async (req, res) => {
+  responderJson(res, 201, await loja.adminCriarImportacao(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/loja/importacoes/:id', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminRevisarImportacao(req, params.id, await lerCorpo(req)));
+});
+rota('POST', '/api/admin/loja/importacoes/:id/publicar', async (req, res, params) => {
+  responderJson(res, 201, await loja.adminPublicarImportacao(req, params.id));
+});
+rota('POST', '/api/admin/loja/importacoes/:id/recusar', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminRecusarImportacao(req, params.id));
+});
+rota('GET', '/api/admin/loja/clientes', async (req, res) => {
+  responderJson(res, 200, await loja.adminClientesLoja(req));
+});
+rota('PATCH', '/api/admin/clientes/:id/profissional', async (req, res, params) => {
+  responderJson(res, 200, await loja.adminAlternarProfissional(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/loja/config', async (req, res) => {
+  responderJson(res, 200, await loja.adminConfigLoja(req));
+});
+rota('PUT', '/api/admin/loja/config', async (req, res) => {
+  responderJson(res, 200, await loja.adminSalvarConfigLoja(req, await lerCorpo(req)));
+});
+
+// ------------------------------------------------------------------- Cursos
+// Páginas (URLs limpas): /cursos, /cursos/:slug, /cursos/:slug/aula/:id,
+// /certificado/:codigo
+rota('GET', '/cursos/:slug/aula/:aulaId', async (req, res) => {
+  await servirArquivo(res, join(PUBLIC_DIR, 'curso-aula.html'));
+});
+rota('GET', '/cursos/:slug', async (req, res) => {
+  await servirArquivo(res, join(PUBLIC_DIR, 'curso.html'));
+});
+rota('GET', '/certificado/:codigo', async (req, res) => {
+  await servirArquivo(res, join(PUBLIC_DIR, 'certificado.html'));
+});
+
+// API pública/aluna de cursos
+rota('GET', '/api/cursos', async (req, res) => {
+  responderJson(res, 200, await cursos.listarCursosPublicos(req));
+});
+rota('GET', '/api/cursos/meus-cursos', async (req, res) => {
+  responderJson(res, 200, await cursos.meusCursos(req));
+});
+rota('GET', '/api/cursos/:slug', async (req, res, params) => {
+  responderJson(res, 200, await cursos.buscarCursoPublico(req, decodeURIComponent(params.slug)));
+});
+rota('POST', '/api/cursos/cotacao', async (req, res) => {
+  responderJson(res, 200, await cursos.cotarMatricula(await lerCorpo(req)));
+});
+rota('POST', '/api/cursos/matricular', async (req, res) => {
+  responderJson(res, 201, await cursos.matricular(await lerCorpo(req)));
+});
+rota('POST', '/api/cursos/matriculas/:id/confirmar-teste', async (req, res, params) => {
+  responderJson(res, 200, await cursos.confirmarPagamentoMatricula(params.id));
+});
+rota('GET', '/api/cursos/aulas/:id', async (req, res, params) => {
+  responderJson(res, 200, await cursos.buscarAulaAluno(req, params.id));
+});
+rota('POST', '/api/cursos/aulas/:id/progresso', async (req, res, params) => {
+  responderJson(res, 200, await cursos.salvarProgressoAula(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/cursos/certificados/verificar/:codigo', async (req, res, params) => {
+  responderJson(res, 200, await cursos.verificarCertificadoPublico(decodeURIComponent(params.codigo)));
+});
+rota('GET', '/api/cursos/meus-cursos/:id/certificado', async (req, res, params) => {
+  responderJson(res, 200, await cursos.meuCertificado(req, params.id));
+});
+
+// API Admin de cursos
+rota('GET', '/api/admin/cursos', async (req, res) => {
+  responderJson(res, 200, await cursos.adminListarCursos(req));
+});
+rota('POST', '/api/admin/cursos', async (req, res) => {
+  responderJson(res, 201, await cursos.adminSalvarCurso(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/cursos/:id', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminSalvarCurso(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/cursos/:id', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminExcluirCurso(req, params.id));
+});
+rota('GET', '/api/admin/cursos/:id/grade', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminGradeCurso(req, params.id));
+});
+rota('POST', '/api/admin/cursos/:id/modulos', async (req, res, params) => {
+  responderJson(res, 201, await cursos.adminSalvarModulo(req, params.id, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/cursos/:id/modulos/:moduloId', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminSalvarModulo(req, params.id, await lerCorpo(req), params.moduloId));
+});
+rota('DELETE', '/api/admin/cursos/modulos/:moduloId', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminExcluirModulo(req, params.moduloId));
+});
+rota('POST', '/api/admin/cursos/modulos/:moduloId/aulas', async (req, res, params) => {
+  responderJson(res, 201, await cursos.adminSalvarAula(req, params.moduloId, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/cursos/modulos/:moduloId/aulas/:aulaId', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminSalvarAula(req, params.moduloId, await lerCorpo(req), params.aulaId));
+});
+rota('DELETE', '/api/admin/cursos/aulas/:aulaId', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminExcluirAula(req, params.aulaId));
+});
+rota('POST', '/api/admin/cursos/:id/reordenar', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminReordenarGrade(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/cursos/matriculas', async (req, res, params, url) => {
+  responderJson(res, 200, await cursos.adminListarMatriculas(req, {
+    status: url.searchParams.get('status') ?? '',
+    cursoId: url.searchParams.get('curso_id') ?? '',
+  }));
+});
+rota('GET', '/api/admin/cursos/matriculas/:id', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminDetalheMatricula(req, params.id));
+});
+rota('POST', '/api/admin/cursos/matriculas/:id/cancelar', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminCancelarMatricula(req, params.id));
+});
+rota('GET', '/api/admin/cursos/alunas', async (req, res) => {
+  responderJson(res, 200, await cursos.adminListarAlunas(req));
+});
+rota('GET', '/api/admin/cursos/certificados', async (req, res) => {
+  responderJson(res, 200, await cursos.adminListarCertificados(req));
+});
+rota('POST', '/api/admin/cursos/certificados/:id/revogar', async (req, res, params) => {
+  responderJson(res, 200, await cursos.adminRevogarCertificado(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/cursos/relatorios', async (req, res) => {
+  responderJson(res, 200, await cursos.adminRelatoriosCursos(req));
+});
+
+// ---------------------------------------------------------------- Projeto Elo
+rota('GET', '/api/elo/transparencia', async (req, res) => {
+  responderJson(res, 200, await elo.transparenciaPublica());
+});
+rota('POST', '/api/elo/doacoes', async (req, res) => {
+  responderJson(res, 201, await elo.criarDoacao(await lerCorpo(req)));
+});
+rota('POST', '/api/elo/solicitacoes', async (req, res) => {
+  responderJson(res, 201, await elo.criarSolicitacao(await lerCorpo(req)));
+});
+rota('POST', '/api/elo/acompanhar', async (req, res) => {
+  responderJson(res, 200, await elo.acompanharElo(await lerCorpo(req)));
+});
+rota('GET', '/api/elo/meu-elo', async (req, res) => {
+  responderJson(res, 200, await elo.meuElo(req));
+});
+rota('GET', '/api/admin/elo/doacoes', async (req, res, params, url) => {
+  responderJson(res, 200, await elo.adminListarDoacoes(req, url.searchParams.get('status') ?? ''));
+});
+rota('POST', '/api/admin/elo/doacoes/:id/status', async (req, res, params) => {
+  responderJson(res, 200, await elo.adminMudarStatusDoacao(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/elo/solicitacoes', async (req, res, params, url) => {
+  responderJson(res, 200, await elo.adminListarSolicitacoes(req, url.searchParams.get('status') ?? ''));
+});
+rota('POST', '/api/admin/elo/solicitacoes/:id/status', async (req, res, params) => {
+  responderJson(res, 200, await elo.adminMudarStatusSolicitacao(req, params.id, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/elo/transparencia', async (req, res) => {
+  responderJson(res, 200, await elo.adminTransparencia(req));
+});
+rota('PUT', '/api/admin/elo/transparencia', async (req, res) => {
+  responderJson(res, 200, await elo.adminSalvarTransparencia(req, await lerCorpo(req)));
+});
+
+// Status mínimo do agendamento (conferir o sinal após pagar; UUID é a chave)
+rota('GET', '/api/agendamentos/:id/status', async (req, res, params) => {
+  const agendamento = await queryUm(
+    'select id, status, sinal_status, sinal_valor, preco_total, inicio from agendamentos where id = $1', [params.id]);
+  if (!agendamento) throw new ErroApi('Agendamento não encontrado.', 404);
+  responderJson(res, 200, {
+    id: agendamento.id, status: agendamento.status, sinal_status: agendamento.sinal_status,
+    sinal_valor: Number(agendamento.sinal_valor), preco_total: Number(agendamento.preco_total),
+    inicio: agendamento.inicio,
+  });
+});
+
+// ------------------------------------------------------- Receita (Etapa 4)
+rota('GET', '/api/receita/planos', async (req, res) => {
+  responderJson(res, 200, await receita.listarPlanosPublicos());
+});
+rota('GET', '/api/receita/pacotes', async (req, res) => {
+  responderJson(res, 200, await receita.listarPacotesPublicos());
+});
+rota('POST', '/api/receita/assinar', async (req, res) => {
+  responderJson(res, 201, await receita.assinarPlano(await lerCorpo(req)));
+});
+rota('POST', '/api/receita/assinaturas/:id/confirmar-teste', async (req, res, params) => {
+  responderJson(res, 200, await receita.confirmarPagamentoAssinatura(params.id));
+});
+rota('POST', '/api/receita/pacotes/comprar', async (req, res) => {
+  responderJson(res, 201, await receita.comprarPacote(await lerCorpo(req)));
+});
+rota('POST', '/api/receita/pacotes/compras/:id/confirmar-teste', async (req, res, params) => {
+  responderJson(res, 200, await receita.confirmarPagamentoPacote(params.id));
+});
+rota('GET', '/api/receita/minha', async (req, res) => {
+  responderJson(res, 200, await receita.minhaReceita(req));
+});
+rota('POST', '/api/receita/espera', async (req, res) => {
+  responderJson(res, 201, await receita.entrarNaEspera(await lerCorpo(req)));
+});
+rota('POST', '/api/receita/espera/:id/cancelar', async (req, res, params) => {
+  responderJson(res, 200, await receita.cancelarEspera(req, params.id));
+});
+rota('POST', '/api/receita/espera/ofertas/:id/aceitar', async (req, res, params) => {
+  responderJson(res, 201, await receita.aceitarOferta(req, params.id));
+});
+rota('POST', '/api/receita/espera/ofertas/:id/recusar', async (req, res, params) => {
+  responderJson(res, 200, await receita.recusarOferta(req, params.id));
+});
+rota('GET', '/api/receita/recomendados', async (req, res, params, url) => {
+  responderJson(res, 200, await receita.recomendadosParaServico({
+    servicoId: url.searchParams.get('servico_id'),
+    agendamentoId: url.searchParams.get('agendamento_id') || null,
+  }));
+});
+rota('POST', '/api/receita/agendamentos/:id/produtos', async (req, res, params) => {
+  responderJson(res, 201, await receita.aceitarProdutosAgendamento(req, params.id, await lerCorpo(req)));
+});
+rota('POST', '/api/loja/atacado/solicitar', async (req, res) => {
+  responderJson(res, 201, await receita.solicitarAtacado(req, await lerCorpo(req)));
+});
+
+// Admin da receita (sessão admin)
+rota('GET', '/api/admin/receita/planos', async (req, res) => {
+  responderJson(res, 200, await receita.adminListarPlanos(req));
+});
+rota('POST', '/api/admin/receita/planos', async (req, res) => {
+  responderJson(res, 201, await receita.adminSalvarPlano(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/receita/planos/:id', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminSalvarPlano(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/receita/planos/:id', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminExcluirPlano(req, params.id));
+});
+rota('GET', '/api/admin/receita/assinaturas', async (req, res, params, url) => {
+  responderJson(res, 200, await receita.adminListarAssinaturas(req, url.searchParams.get('status') ?? ''));
+});
+rota('POST', '/api/admin/receita/assinaturas/processar-renovacoes', async (req, res) => {
+  responderJson(res, 200, await receita.adminProcessarRenovacoes(req));
+});
+rota('POST', '/api/admin/receita/assinaturas/:id/pausar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminPausarAssinatura(req, params.id));
+});
+rota('POST', '/api/admin/receita/assinaturas/:id/reativar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminReativarAssinatura(req, params.id));
+});
+rota('POST', '/api/admin/receita/assinaturas/:id/cancelar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminCancelarAssinatura(req, params.id));
+});
+rota('POST', '/api/admin/receita/assinaturas/:id/inadimplente', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminInadimplenteAssinatura(req, params.id));
+});
+rota('POST', '/api/admin/receita/assinaturas/:id/registrar-pagamento', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminRegistrarPagamentoAssinatura(req, params.id));
+});
+rota('GET', '/api/admin/receita/pacotes', async (req, res) => {
+  responderJson(res, 200, await receita.adminListarPacotes(req));
+});
+rota('POST', '/api/admin/receita/pacotes', async (req, res) => {
+  responderJson(res, 201, await receita.adminSalvarPacote(req, await lerCorpo(req)));
+});
+rota('PUT', '/api/admin/receita/pacotes/:id', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminSalvarPacote(req, await lerCorpo(req), params.id));
+});
+rota('DELETE', '/api/admin/receita/pacotes/:id', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminExcluirPacote(req, params.id));
+});
+rota('GET', '/api/admin/receita/pacotes/compras', async (req, res) => {
+  responderJson(res, 200, await receita.adminListarComprasPacotes(req));
+});
+rota('POST', '/api/admin/receita/pacotes/compras/:id/cancelar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminCancelarCompraPacote(req, params.id));
+});
+rota('GET', '/api/admin/receita/espera', async (req, res) => {
+  responderJson(res, 200, await receita.adminListarEspera(req));
+});
+rota('POST', '/api/admin/receita/espera/processar', async (req, res) => {
+  responderJson(res, 200, await receita.adminProcessarEspera(req));
+});
+rota('POST', '/api/admin/receita/espera/:id/cancelar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminCancelarEspera(req, params.id));
+});
+rota('PUT', '/api/admin/receita/recomendados', async (req, res) => {
+  responderJson(res, 200, await receita.adminSalvarRecomendados(req, await lerCorpo(req)));
+});
+rota('GET', '/api/admin/receita/relatorio', async (req, res) => {
+  responderJson(res, 200, await receita.adminRelatorioReceita(req));
+});
+rota('GET', '/api/admin/loja/atacado', async (req, res) => {
+  responderJson(res, 200, await receita.adminListarAtacado(req));
+});
+rota('POST', '/api/admin/loja/atacado/:clienteId/aprovar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminDecidirAtacado(req, params.clienteId, true));
+});
+rota('POST', '/api/admin/loja/atacado/:clienteId/recusar', async (req, res, params) => {
+  responderJson(res, 200, await receita.adminDecidirAtacado(req, params.clienteId, false));
+});
+
+// Configurador WhatsApp (QR code Evolution) — todas exigem sessão admin
+rota('GET', '/api/admin/whatsapp/status', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppStatus(req));
+});
+rota('POST', '/api/admin/whatsapp/conectar', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppConectar(req));
+});
+rota('POST', '/api/admin/whatsapp/desconectar', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppDesconectar(req));
+});
+rota('POST', '/api/admin/whatsapp/modo', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppModo(req, await lerCorpo(req)));
+});
+rota('POST', '/api/admin/whatsapp/numero-oficial', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppNumeroOficial(req, await lerCorpo(req)));
+});
+rota('POST', '/api/admin/whatsapp/producao-aprovado', async (req, res) => {
+  responderJson(res, 200, await adminWhatsAppProducaoAprovado(req, await lerCorpo(req)));
+});
+
 // ------------------------------------------------------------------- servidor
 const servidor = createServer(async (req, res) => {
   const inicioReq = Date.now();
@@ -474,7 +954,8 @@ const servidor = createServer(async (req, res) => {
   }
 });
 
-servidor.listen(PORTA, () => {
+servidor.listen(PORTA, async () => {
+  await carregarModoWhatsApp().catch(() => {});
   console.log(`[carolsol] servidor na porta ${PORTA} · pagamentos=${modoPagamentos()} · whatsapp=${modoWhatsApp()}`);
   iniciarWorkerLembretes();
 });

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Kit de Materiais">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#221713"/><stop offset="0.55" stop-color="#3a2721"/><stop offset="1" stop-color="#C97945"/>
+  </linearGradient></defs>
+  <rect width="800" height="500" fill="url(#g)"/>
+  <path d="M400 150 L470 185 L470 300 L400 265 L330 300 L330 185 Z" fill="none" stroke="#F5ECE5" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M400 150 L400 265" stroke="#F5ECE5" stroke-width="8"/>
+  <path d="M400 92 l10 24 26 3 -19 18 5 26 -22 -13 -22 13 5 -26 -19 -18 26 -3 z" fill="#C97945"/>
+  <text x="400" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="44" font-weight="bold" fill="#F5ECE5">Kit de Materiais</text>
+  <text x="400" y="428" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" letter-spacing="3" fill="#E0A37F">Métodos Clássicos</text>
+  <text x="400" y="466" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="#ecd9cc">Foto ilustrativa — foto real entra com a Carol</text>
+</svg>
