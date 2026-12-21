@@ -129,3 +129,12 @@ relatório declara a ausência e traz o plano.
 - `db/schema.sql` — schema completo (idempotente).
 - `scripts/` — migrate, seed (catálogo convertido) e migração do banco antigo.
 - `tests/` — testes unitários (`node --test`) + integração opcional com banco.
+
+## Ambiente de teste (20/12/2026)
+
+- URL: https://novo.carolsol.com.br (Coolify, projeto Carol Mobile, app `carolsol-novo-fase1`)
+- Banco: Postgres novo `carolsol-novo-db` (separado dos bancos atuais)
+- Código: branch `carolsol-novo` do repo carolmobile, pasta `carolsol-novo/` (repo privado dedicado pendente de criação manual no GitHub)
+- Modos atuais: `PAYMENTS_MODE=simulado`, `WHATSAPP_MODE=teste` — nenhum dinheiro real, nenhuma mensagem real
+- Produção atual (carolsol.com.br / agenda.carolsol.com.br) intacta; corte de domínio só com o "pode publicar" de Antonio
+- Relatório de aceite e roteiro de teste da Carol: `~/workspace/goals/melhorias-do-site-carolsol/files/fase1-relatorio-de-aceite.md`

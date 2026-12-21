@@ -94,6 +94,16 @@ rota('GET', '/healthz', async (req, res) => {
   responderJson(res, ok ? 200 : 503, { ok, db: ok });
 });
 
+// Configuração pública (número oficial, modos) — usada pelo front
+rota('GET', '/api/config-publica', async (req, res) => {
+  responderJson(res, 200, {
+    whatsapp_oficial: process.env.WHATSAPP_OFICIAL || '5514998373935',
+    pagamentos_modo: process.env.PAYMENTS_MODE || 'simulado',
+    whatsapp_modo: process.env.WHATSAPP_MODE || 'teste',
+    ambiente_teste: (process.env.PAYMENTS_MODE || 'simulado') !== 'sumup',
+  });
+});
+
 // Catálogo e horários
 rota('GET', '/api/catalogo', async (req, res, params, url) => {
   const canal = url.searchParams.get('canal') === 'whatsapp' ? 'whatsapp' : 'site';
