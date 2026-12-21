@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Redefinir a senha do painel · Carol Sol</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 18px; line-height: 1.5;
+    background: #f8efe8; color: #221713;
+  }
+  .cartao {
+    max-width: 520px; margin: 0 auto; background: #fffdf9;
+    border: 1px solid #e5d5c3; border-radius: 16px; padding: 28px 24px;
+    box-shadow: 0 8px 30px rgba(34, 23, 19, 0.12);
+  }
+  .marca { text-align: center; letter-spacing: 0.35em; font-weight: 700; color: #6b4a3a; margin: 0 0 4px; }
+  h1 { font-size: 26px; margin: 8px 0 12px; text-align: center; }
+  p { margin: 0 0 14px; }
+  .aviso { background: #f3e7d7; border-radius: 10px; padding: 12px 14px; font-size: 16px; }
+  label { display: block; font-weight: 600; margin: 18px 0 6px; }
+  input {
+    width: 100%; font-size: 18px; padding: 13px 14px;
+    border: 2px solid #c98568; border-radius: 10px; background: #ffffff; color: #221713;
+  }
+  input[readonly] { background: #f3e7d7; border-color: #d9c3ab; }
+  input:focus { outline: 3px solid #c97945; outline-offset: 1px; }
+  button {
+    width: 100%; margin-top: 24px; font-size: 19px; font-weight: 700;
+    padding: 15px; border: 0; border-radius: 12px; cursor: pointer;
+    background: #221713; color: #f8efe8;
+  }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .erro { display: none; background: #fbe9e4; border: 1px solid #d98a76; color: #7a2d1c;
+          border-radius: 10px; padding: 12px 14px; margin-top: 16px; }
+  .sucesso { display: none; background: #e9f4e4; border: 1px solid #8fbf7f; color: #2d551f;
+             border-radius: 10px; padding: 14px; margin-top: 16px; }
+  .sucesso a { color: #2d551f; font-weight: 700; }
+  .pequeno { font-size: 15px; color: #6b4a3a; }
+</style>
+</head>
+<body>
+<main class="cartao">
+  <p class="marca">CAROL SOL</p>
+  <h1>Redefinir a senha do painel</h1>
+  <p class="aviso">Este link é de <strong>uso único</strong> e expira em poucos minutos.
+     Depois de salvar, a Carol troca a senha no primeiro acesso ao painel.</p>
+
+  <form id="formulario" method="post" action="/api/admin/redefinir-senha" novalidate>
+    <label for="email">E-mail do painel</label>
+    <input id="email" name="username" type="email" autocomplete="username" readonly value="">
+
+    <label for="nova-senha">Nova senha</label>
+    <input id="nova-senha" name="new-password" type="password" autocomplete="new-password"
+           required minlength="8" maxlength="200">
+
+    <label for="confirmacao">Repita a nova senha</label>
+    <input id="confirmacao" name="confirm-new-password" type="password" autocomplete="new-password"
+           required minlength="8" maxlength="200">
+
+    <button id="botao" type="submit">Salvar nova senha</button>
+  </form>
+
+  <div id="erro" class="erro" role="alert"></div>
+  <div id="sucesso" class="sucesso" role="status">
+    <p><strong>Senha salva!</strong> Agora é só entrar no painel com a nova senha.
+       No primeiro acesso, o sistema pede para trocar a senha.</p>
+    <p><a href="/painel">Ir para o Painel da Carol</a></p>
+  </div>
+  <p id="validade" class="pequeno"></p>
+</main>
+
+<script>
+  (function () {
+    var token = new URLSearchParams(window.location.search).get('token') || '';
+    var formulario = document.getElementById('formulario');
+    var botao = document.getElementById('botao');
+    var erro = document.getElementById('erro');
+    var sucesso = document.getElementById('sucesso');
+    var validade = document.getElementById('validade');
+    var campoEmail = document.getElementById('email');
+    var campoSenha = document.getElementById('nova-senha');
+    var campoConfirmacao = document.getElementById('confirmacao');
+
+    function mostrarErro(mensagem) {
+      erro.textContent = mensagem;
+      erro.style.display = 'block';
+    }
+    function limparErro() {
+      erro.textContent = '';
+      erro.style.display = 'none';
+    }
+
+    if (!token) {
+      formulario.style.display = 'none';
+      mostrarErro('Este link é inválido ou já expirou. Peça um novo link de redefinição.');
+      return;
+    }
+
+    fetch('/api/admin/redefinir-senha/validar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    }).then(function (resposta) {
+      return resposta.json().then(function (dados) { return { ok: resposta.ok, dados: dados }; });
+    }).then(function (resultado) {
+      if (!resultado.ok) {
+        formulario.style.display = 'none';
+        mostrarErro(resultado.dados.erro || 'Este link é inválido ou já expirou. Peça um novo link de redefinição.');
+        return;
+      }
+      campoEmail.value = resultado.dados.email || '';
+      if (resultado.dados.expira_em) {
+        var hora = new Date(resultado.dados.expira_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        validade.textContent = 'Este link vale até às ' + hora + '.';
+      }
+    }).catch(function () {
+      formulario.style.display = 'none';
+      mostrarErro('Não conseguimos conferir o link agora. Tente abrir o link de novo.');
+    });
+
+    formulario.addEventListener('submit', function (evento) {
+      evento.preventDefault();
+      limparErro();
+      if (campoSenha.value.length < 8) {
+        mostrarErro('A nova senha precisa de pelo menos 8 caracteres.');
+        return;
+      }
+      if (campoSenha.value !== campoConfirmacao.value) {
+        mostrarErro('As senhas não conferem. Confira e tente de novo.');
+        return;
+      }
+      botao.disabled = true;
+      botao.textContent = 'Salvando…';
+      fetch('/api/admin/redefinir-senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: token,
+          nova_senha: campoSenha.value,
+          confirmacao: campoConfirmacao.value
+        })
+      }).then(function (resposta) {
+        return resposta.json().then(function (dados) { return { ok: resposta.ok, dados: dados }; });
+      }).then(function (resultado) {
+        if (!resultado.ok) {
+          botao.disabled = false;
+          botao.textContent = 'Salvar nova senha';
+          mostrarErro(resultado.dados.erro || 'Não conseguimos salvar agora. Tente de novo.');
+          return;
+        }
+        formulario.style.display = 'none';
+        sucesso.style.display = 'block';
+        validade.textContent = '';
+      }).catch(function () {
+        botao.disabled = false;
+        botao.textContent = 'Salvar nova senha';
+        mostrarErro('Não conseguimos salvar agora. Confira a conexão e tente de novo.');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

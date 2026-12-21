@@ -12,7 +12,7 @@ import {
 import { criarPixSinal, confirmarPagamentoSimulado, processarWebhookSumUp, modoPagamentos } from './pagamentos.js';
 import {
   gerarCodigoAcesso, verificarCodigoAcesso, criarSessaoCliente, exigirCliente,
-  cookieApagar,
+  cookieApagar, validarTokenRedefinicaoAdmin, redefinirSenhaAdminComToken,
 } from './auth.js';
 import { processarWebhookWhatsApp, enviarMensagemWhatsApp, modoWhatsApp } from './whatsapp.js';
 import { iniciarWorkerLembretes, pararWorkerLembretes } from './lembretes.js';
@@ -324,6 +324,27 @@ rota('POST', '/webhook/sumup', async (req, res) => {
   const corpo = await lerCorpo(req);
   const r = await processarWebhookSumUp(corpo).catch((err) => ({ erro: err.message }));
   responderJson(res, 200, r);
+});
+
+// Redefinição de senha do painel por link de uso único (token só no corpo
+// das chamadas à API; a página é servida sem cache e sem referrer).
+rota('GET', '/redefinir-senha', async (req, res) => {
+  const conteudo = await readFile(join(PUBLIC_DIR, 'redefinir-senha.html'));
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex, nofollow',
+  });
+  res.end(conteudo);
+});
+rota('POST', '/api/admin/redefinir-senha/validar', async (req, res) => {
+  const corpo = await lerCorpo(req);
+  responderJson(res, 200, await validarTokenRedefinicaoAdmin(corpo.token));
+});
+rota('POST', '/api/admin/redefinir-senha', async (req, res) => {
+  const corpo = await lerCorpo(req);
+  responderJson(res, 200, await redefinirSenhaAdminComToken(corpo));
 });
 
 // Admin

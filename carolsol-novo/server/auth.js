@@ -2,7 +2,7 @@
 // (HMAC) e código de acesso da cliente (6 dígitos, 10 min, tentativas limitadas).
 import { createHmac, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { query, queryUm, registrarEvento } from './db.js';
+import { query, queryUm, transacao, registrarEvento } from './db.js';
 import { gerarToken, hashToken, normalizarTelefone, ErroApi } from './util.js';
 
 const scryptAsync = promisify(scrypt);
@@ -114,6 +114,105 @@ export async function exigirAdmin(req) {
   const admin = await adminDaRequisicao(req);
   if (!admin) throw new ErroApi('Sessão do painel expirada. Entre novamente.', 401);
   return admin;
+}
+
+// ------------------------------------------- redefinição de senha do painel
+// Link de uso único com expiração curta. No banco fica só o hash (sha256) do
+// token. Ao redefinir: grava o hash scrypt, marca trocar_senha=true (a Carol
+// troca no primeiro acesso), encerra as sessões e invalida todos os tokens.
+// A senha nova nunca é registrada em log nem em eventos.
+export const REDEFINICAO_VALIDADE_MIN = 15;
+const REDEFINICAO_ERRO = 'Este link é inválido ou já expirou. Peça um novo link de redefinição.';
+
+export function validarNovaSenha(novaSenha, confirmacao) {
+  const senha = String(novaSenha ?? '');
+  if (senha.length < 8) throw new ErroApi('A nova senha precisa de pelo menos 8 caracteres.');
+  if (senha.length > 200) throw new ErroApi('A nova senha é longa demais.');
+  if (confirmacao !== undefined && String(confirmacao ?? '') !== senha) {
+    throw new ErroApi('As senhas não conferem. Confira e tente de novo.');
+  }
+  return senha;
+}
+
+async function buscarAdminPorEmail(emailBruto) {
+  const email = String(emailBruto ?? '').trim().toLowerCase();
+  if (!email) return null;
+  return queryUm('select id, email from admin_usuarios where email = $1', [email]);
+}
+
+// Gera um token novo (invalida os anteriores ainda não usados).
+export async function gerarTokenRedefinicaoAdmin(emailBruto, validadeMin = REDEFINICAO_VALIDADE_MIN) {
+  const admin = await buscarAdminPorEmail(emailBruto);
+  if (!admin) throw new ErroApi('Conta do painel não encontrada.', 404);
+  const token = gerarToken(32);
+  const expira = new Date(Date.now() + validadeMin * 60000);
+  await transacao(async (client) => {
+    await client.query(
+      'update admin_redefinicoes_senha set usado_em = now() where admin_id = $1 and usado_em is null',
+      [admin.id]);
+    await client.query(
+      'insert into admin_redefinicoes_senha (admin_id, token_hash, expira_em) values ($1,$2,$3)',
+      [admin.id, hashToken(token), expira]);
+    await registrarEvento('admin_redefinicao_gerada', admin.id, { validade_min: validadeMin }, client);
+  });
+  return { token, email: admin.email, expira_em: expira.toISOString() };
+}
+
+// Registra um token cujo hash foi preparado fora do servidor (boot via env).
+// Idempotente: se o hash já existir (usado ou expirado), não revive o token.
+export async function registrarTokenRedefinicaoAdminPorHash(emailBruto, tokenHash, validadeMin = REDEFINICAO_VALIDADE_MIN) {
+  const admin = await buscarAdminPorEmail(emailBruto);
+  if (!admin) return { registrado: false, motivo: 'admin_nao_encontrado' };
+  const expira = new Date(Date.now() + validadeMin * 60000);
+  const r = await query(
+    `insert into admin_redefinicoes_senha (admin_id, token_hash, expira_em) values ($1,$2,$3)
+     on conflict (token_hash) do nothing returning id, expira_em`,
+    [admin.id, String(tokenHash), expira]);
+  if (!r.rows[0]) return { registrado: false, motivo: 'ja_existia' };
+  await registrarEvento('admin_redefinicao_gerada', admin.id, { validade_min: validadeMin, via: 'boot' });
+  return { registrado: true, email: admin.email, expira_em: r.rows[0].expira_em };
+}
+
+async function buscarRedefinicaoValida(tokenBruto) {
+  const token = String(tokenBruto ?? '').trim();
+  if (!token || token.length > 200) return null;
+  return queryUm(
+    `select r.id, r.admin_id, r.expira_em, a.email
+     from admin_redefinicoes_senha r join admin_usuarios a on a.id = r.admin_id
+     where r.token_hash = $1 and r.usado_em is null and r.expira_em > now()`,
+    [hashToken(token)]);
+}
+
+export async function validarTokenRedefinicaoAdmin(tokenBruto) {
+  const registro = await buscarRedefinicaoValida(tokenBruto);
+  if (!registro) throw new ErroApi(REDEFINICAO_ERRO, 410);
+  return { ok: true, email: registro.email, expira_em: registro.expira_em };
+}
+
+export async function redefinirSenhaAdminComToken({ token, nova_senha, confirmacao } = {}) {
+  const senha = validarNovaSenha(nova_senha, confirmacao);
+  const tokenLimpo = String(token ?? '').trim();
+  if (!tokenLimpo || tokenLimpo.length > 200) throw new ErroApi(REDEFINICAO_ERRO, 410);
+  const senhaHash = await hashSenha(senha);
+  return transacao(async (client) => {
+    const r = await client.query(
+      `select r.id, r.admin_id, a.email
+       from admin_redefinicoes_senha r join admin_usuarios a on a.id = r.admin_id
+       where r.token_hash = $1 and r.usado_em is null and r.expira_em > now()
+       for update of r`,
+      [hashToken(tokenLimpo)]);
+    const registro = r.rows[0];
+    if (!registro) throw new ErroApi(REDEFINICAO_ERRO, 410);
+    await client.query(
+      'update admin_usuarios set senha_hash = $1, trocar_senha = true where id = $2',
+      [senhaHash, registro.admin_id]);
+    await client.query('delete from sessoes_admin where admin_id = $1', [registro.admin_id]);
+    await client.query(
+      'update admin_redefinicoes_senha set usado_em = now() where admin_id = $1 and usado_em is null',
+      [registro.admin_id]);
+    await registrarEvento('admin_senha_redefinida_link', registro.admin_id, {}, client);
+    return { ok: true, email: registro.email };
+  });
 }
 
 // ------------------------------------------------------- código de acesso

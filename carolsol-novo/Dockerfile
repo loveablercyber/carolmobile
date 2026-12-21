@@ -9,4 +9,4 @@ COPY scripts ./scripts
 RUN mkdir -p /data/uploads
 ENV PORT=3000
 EXPOSE 3000
-CMD ["sh", "-c", "node scripts/migrate.js && node scripts/seed.js && node server/index.js"]
+CMD ["sh", "-c", "node scripts/migrate.js && node scripts/redefinicao-boot.js && node scripts/seed.js && node server/index.js"]

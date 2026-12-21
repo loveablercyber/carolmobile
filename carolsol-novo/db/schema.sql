@@ -275,6 +275,18 @@ create table if not exists sessoes_admin (
   criado_em  timestamptz not null default now()
 );
 
+-- Redefinição de senha do painel por link: token de uso único, expiração
+-- curta; no banco fica apenas o hash (sha256) do token, nunca o token.
+create table if not exists admin_redefinicoes_senha (
+  id         uuid primary key default gen_random_uuid(),
+  admin_id   uuid not null references admin_usuarios(id) on delete cascade,
+  token_hash text not null unique,
+  expira_em  timestamptz not null,
+  usado_em   timestamptz,
+  criado_em  timestamptz not null default now()
+);
+create index if not exists admin_redefinicoes_idx on admin_redefinicoes_senha(admin_id, criado_em desc);
+
 -- ------------------------------------------------------------------ whatsapp
 create table if not exists conversas_whatsapp (
   id          uuid primary key default gen_random_uuid(),
