@@ -32,8 +32,13 @@
   /* Alturas dos elementos fixos — valores de reserva; o JS (util.js) mede
      a altura real e atualiza estas variáveis em tempo de execução. */
   --topo-altura:76px;
-  --barra-altura:150px;
+  --barra-altura:112px;
 }
+/* Reservas da barra de total por largura (antes do JS medir): no celular a
+   barra empilha valores + botões e fica mais alta; a reserva maior garante
+   que o botão de WhatsApp já nasça acima dela, sem sobreposição. */
+@media (max-width:860px){ :root{--barra-altura:128px} }
+@media (max-width:560px){ :root{--barra-altura:200px} }
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--topo-altura) + 12px)}
@@ -117,17 +122,26 @@ p{margin:0 0 1em}
 .topo__nav a:hover{background:rgba(248,239,232,.12);color:#fff}
 .topo__nav a.ativo{background:var(--cobre-escuro);color:#fff}
 .topo__nav a.externo::after{content:"↗";margin-left:5px;font-size:.85em;color:var(--cobre)}
-/* Cabeçalho compacto no celular/tablet: uma linha só (marca + navegação
-   rolável), para o topo fixo não cobrir os títulos ao rolar. */
+/* Cabeçalho compacto no tablet: uma linha só (marca + navegação rolável),
+   para o topo fixo não cobrir os títulos ao rolar. */
 @media (max-width:860px){
   .topo__interno{flex-wrap:nowrap;gap:8px;padding:6px 0}
   .topo__marca{gap:8px;min-height:44px;flex:none}
   .topo__marca img{width:36px;height:36px}
   .topo__nome{font-size:1.05rem;white-space:nowrap}
   .topo__nome small{display:none}
-  .topo__nav{margin-left:auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topo__nav{margin-left:auto;flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;min-width:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   .topo__nav::-webkit-scrollbar{display:none}
-  .topo__nav a{padding:8px 12px;min-height:44px;white-space:nowrap;font-size:.98rem}
+  .topo__nav a{flex:none;padding:8px 12px;min-height:44px;white-space:nowrap;font-size:.98rem}
+}
+/* Celular: no máximo 2 linhas compactas — linha 1 só a marca (à esquerda),
+   linha 2 a navegação rolável em largura total, com "Painel da Carol" na
+   mesma linha rolável (nunca uma terceira linha). */
+@media (max-width:640px){
+  .topo__interno{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 0 8px}
+  .topo__marca{justify-self:start;min-height:44px}
+  .topo__nav{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;min-width:0}
+  .topo__nav a{flex:none}
 }
 
 /* ---------- Hero ---------- */
@@ -166,6 +180,9 @@ p{margin:0 0 1em}
   aspect-ratio:16/10;background:linear-gradient(140deg,var(--cobre),var(--marrom-700));
 }
 .card__foto img{width:100%;height:100%;object-fit:cover}
+/* Tela curta (ex.: 360×740): foto mais baixa para o card caber inteiro
+   entre o cabeçalho e a barra de total. */
+@media (max-width:560px) and (max-height:820px){ .card__foto{aspect-ratio:16/6} }
 .card__preco{font-size:1.2rem;font-weight:700;color:var(--cobre-escuro)}
 .card__preco small{font-size:.85rem;font-weight:500;color:var(--texto-suave)}
 .card__meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--texto-suave);font-size:.98rem;margin:6px 0 12px}

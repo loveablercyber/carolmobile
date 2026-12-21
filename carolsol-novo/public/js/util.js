@@ -354,13 +354,17 @@
      inferior do conteúdo e a posição do botão flutuante de WhatsApp. */
   function medirFixos() {
     var raiz = document.documentElement;
+    /* getBoundingClientRect devolve a altura fracionária real (offsetHeight
+       arredonda e podia deixar o botão de WhatsApp 1px sobre a barra). */
     var topo = $(".topo");
-    if (topo && topo.offsetHeight > 0) {
-      raiz.style.setProperty("--topo-altura", topo.offsetHeight + "px");
+    if (topo) {
+      var alturaTopo = topo.getBoundingClientRect().height;
+      if (alturaTopo > 0) raiz.style.setProperty("--topo-altura", alturaTopo.toFixed(2) + "px");
     }
     var barra = $("#barra-total");
-    if (barra && barra.offsetHeight > 0) {
-      raiz.style.setProperty("--barra-altura", barra.offsetHeight + "px");
+    if (barra && !barra.classList.contains("oculto")) {
+      var alturaBarra = barra.getBoundingClientRect().height;
+      if (alturaBarra > 0) raiz.style.setProperty("--barra-altura", alturaBarra.toFixed(2) + "px");
     }
   }
 
@@ -375,6 +379,9 @@
     }
     window.addEventListener("resize", medirFixos);
     window.addEventListener("orientationchange", medirFixos);
+    window.addEventListener("load", medirFixos);
+    /* A barra de endereço do celular muda a viewport visual ao rolar. */
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", medirFixos);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirFixos);
   }
 
