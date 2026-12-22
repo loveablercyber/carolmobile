@@ -17,6 +17,7 @@
     el.innerHTML = '<div class="categorias">' + cats.map(function (c) {
       var qtd = c.servicos.length;
       return '<a class="categoria-card" href="/agendar?categoria=' + encodeURIComponent(c.id) + '">' +
+        (c.foto_url ? '<span class="categoria-card__foto"><img src="' + CS.esc(c.foto_url) + '" alt="' + CS.esc(c.nome) + '" loading="lazy"></span>' : "") +
         "<strong>" + CS.esc(c.nome) + "</strong>" +
         "<span>" + (c.descricao ? CS.esc(c.descricao) : qtd + (qtd === 1 ? " serviço" : " serviços")) + "</span>" +
         '<span class="etiqueta">Ver serviços</span></a>';

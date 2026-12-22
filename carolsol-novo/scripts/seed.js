@@ -293,10 +293,11 @@ export async function seed() {
     const categoriaIds = new Map();
     for (const c of CATALOGO.categorias) {
       const r = await client.query(
-        `insert into categorias (codigo, nome, descricao, ordem) values ($1,$2,$3,$4)
+        `insert into categorias (codigo, nome, descricao, ordem, foto_url) values ($1,$2,$3,$4,$5)
          on conflict (codigo) do update set nome = excluded.nome, descricao = excluded.descricao,
-           ordem = excluded.ordem, ativo = true, atualizado_em = now()
-         returning id`, [c.codigo, c.nome, c.descricao, c.ordem]);
+           ordem = excluded.ordem, ativo = true, atualizado_em = now(),
+           foto_url = coalesce(nullif(categorias.foto_url, ''), excluded.foto_url)
+         returning id`, [c.codigo, c.nome, c.descricao, c.ordem, `/assets/fotos/categoria-${c.codigo}.svg`]);
       categoriaIds.set(c.codigo, r.rows[0].id);
     }
 
@@ -324,16 +325,18 @@ export async function seed() {
       const precoTipo = s.preco_tipo ?? (s.grade || s.ajustes ? 'a_partir_de' : 'fixo');
       const r = await client.query(
         `insert into servicos (codigo, categoria_id, nome, descricao, preco_base, preco_tipo, duracao_min,
-           sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, ordem)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           sinal_tipo, sinal_valor, precisa_avaliacao, retorno_dias, garantia_dias, ordem, foto_url)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          on conflict (codigo) do update set categoria_id = excluded.categoria_id, nome = excluded.nome,
            descricao = excluded.descricao, preco_base = excluded.preco_base, preco_tipo = excluded.preco_tipo,
            duracao_min = excluded.duracao_min, sinal_tipo = excluded.sinal_tipo, sinal_valor = excluded.sinal_valor,
            precisa_avaliacao = excluded.precisa_avaliacao, retorno_dias = excluded.retorno_dias,
-           garantia_dias = excluded.garantia_dias, ordem = excluded.ordem, ativo = true, atualizado_em = now()
+           garantia_dias = excluded.garantia_dias, ordem = excluded.ordem, ativo = true, atualizado_em = now(),
+           foto_url = coalesce(nullif(servicos.foto_url, ''), excluded.foto_url)
          returning id`,
         [s.codigo, categoriaIds.get(s.categoria), s.nome, s.descricao, precoBase, precoTipo, s.duracao_min,
-         s.sinal_tipo, s.sinal_valor, s.precisa_avaliacao, s.retorno_dias, s.garantia_dias, s.ordem]);
+         s.sinal_tipo, s.sinal_valor, s.precisa_avaliacao, s.retorno_dias, s.garantia_dias, s.ordem,
+         `/assets/fotos/servico-${s.codigo}.svg`]);
       const servicoId = r.rows[0].id;
 
       await client.query('delete from grade_precos where servico_id = $1', [servicoId]);

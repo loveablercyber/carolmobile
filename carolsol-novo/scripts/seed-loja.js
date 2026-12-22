@@ -21,14 +21,18 @@ import { transacao, fecharPool } from '../server/db.js';
 import { calcularPrecoImportado } from '../server/loja-precos.js';
 
 const FOTO = {
-  fibra: '/assets/loja/produto-fibra-russa.svg',
-  loiro: '/assets/loja/produto-fibra-loiro.svg',
-  crochet: '/assets/loja/produto-crochet.svg',
-  rabo: '/assets/loja/produto-rabo-cavalo.svg',
-  lace: '/assets/loja/produto-lace.svg',
-  oleo: '/assets/loja/produto-oleo.svg',
-  shampoo: '/assets/loja/produto-shampoo.svg',
-  importado: '/assets/loja/produto-importado.svg',
+  fibra: '/assets/fotos/produto-fibra-lisa-natural.svg',
+  loiro: '/assets/fotos/produto-fibra-loiro-platinado.svg',
+  crochet: '/assets/fotos/produto-crochet-cacheado.svg',
+  rabo: '/assets/fotos/produto-rabo-cavalo.svg',
+  lace: '/assets/fotos/produto-lace-front.svg',
+  oleo: '/assets/fotos/produto-oleo-reparador.svg',
+  shampoo: '/assets/fotos/produto-shampoo.svg',
+  importado: '/assets/fotos/produto-fibra-ondulada.svg',
+  catFibra: '/assets/fotos/lojacat-fibra-russa.svg',
+  catApliques: '/assets/fotos/lojacat-apliques.svg',
+  catPerucas: '/assets/fotos/lojacat-perucas.svg',
+  catCuidados: '/assets/fotos/lojacat-cuidados.svg',
 };
 
 function variantesPlatinado() {
@@ -46,10 +50,10 @@ function variantesPlatinado() {
 
 export const CATALOGO_LOJA = {
   categorias: [
-    { slug: 'fibra-russa', nome: 'Fibra Russa', descricao: 'Fibras premium com brilho e maciez de cabelo natural', foto_url: FOTO.fibra, ordem: 1 },
-    { slug: 'apliques', nome: 'Apliques', descricao: 'Rabo de cavalo, crochet e apliques práticos', foto_url: FOTO.rabo, ordem: 2 },
-    { slug: 'perucas', nome: 'Perucas', descricao: 'Laces e perucas com acabamento invisível', foto_url: FOTO.lace, ordem: 3 },
-    { slug: 'cuidados', nome: 'Cuidados', descricao: 'Óleo, shampoo e manutenção para o seu mega hair durar mais', foto_url: FOTO.oleo, ordem: 4 },
+    { slug: 'fibra-russa', nome: 'Fibra Russa', descricao: 'Fibras premium com brilho e maciez de cabelo natural', foto_url: FOTO.catFibra, ordem: 1 },
+    { slug: 'apliques', nome: 'Apliques', descricao: 'Rabo de cavalo, crochet e apliques práticos', foto_url: FOTO.catApliques, ordem: 2 },
+    { slug: 'perucas', nome: 'Perucas', descricao: 'Laces e perucas com acabamento invisível', foto_url: FOTO.catPerucas, ordem: 3 },
+    { slug: 'cuidados', nome: 'Cuidados', descricao: 'Óleo, shampoo e manutenção para o seu mega hair durar mais', foto_url: FOTO.catCuidados, ordem: 4 },
   ],
   produtos: [
     {
@@ -145,7 +149,10 @@ export async function seedLoja(clientExistente = null) {
       const r = await client.query(
         `insert into loja_categorias (slug, nome, descricao, foto_url, ordem) values ($1,$2,$3,$4,$5)
          on conflict (slug) do update set nome = excluded.nome, descricao = excluded.descricao,
-           foto_url = excluded.foto_url, ordem = excluded.ordem, ativo = true, atualizado_em = now()
+           foto_url = case when loja_categorias.foto_url is null or loja_categorias.foto_url = ''
+             or loja_categorias.foto_url like '/assets/loja/%' then excluded.foto_url
+             else loja_categorias.foto_url end,
+           ordem = excluded.ordem, ativo = true, atualizado_em = now()
          returning id`, [c.slug, c.nome, c.descricao, c.foto_url, c.ordem]);
       categoriaIds.set(c.slug, r.rows[0].id);
     }
@@ -156,7 +163,10 @@ export async function seedLoja(clientExistente = null) {
            prazo_entrega_dias_min, prazo_entrega_dias_max, estoque, atacado_preco, atacado_qtd_min, fornecedor_link, ordem)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
          on conflict (slug) do update set categoria_id = excluded.categoria_id, nome = excluded.nome,
-           descricao = excluded.descricao, preco = excluded.preco, fotos = excluded.fotos,
+           descricao = excluded.descricao, preco = excluded.preco,
+           fotos = case when loja_produtos.fotos = '[]'::jsonb
+             or loja_produtos.fotos::text like '%/assets/loja/%' then excluded.fotos
+             else loja_produtos.fotos end,
            origem = excluded.origem, status = excluded.status, destaque = excluded.destaque,
            prazo_entrega_dias_min = excluded.prazo_entrega_dias_min,
            prazo_entrega_dias_max = excluded.prazo_entrega_dias_max,

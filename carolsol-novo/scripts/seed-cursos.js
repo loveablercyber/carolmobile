@@ -45,7 +45,7 @@ export const CURSOS_SEED = [
     subtitulo: 'As técnicas mais utilizadas no mercado, do zero ao atendimento completo',
     descricao: 'Formação completa para quem está começando no mega hair: avaliação, fita adesiva, ponto americano, entrelace, microcápsula, manutenção, colorimetria básica e precificação. Aulas práticas passo a passo com a Carol Sol, certificado ao concluir e acesso pelo seu WhatsApp, sem senha longa.',
     nivel: 'Iniciante', preco: 297, carga_horas: 30, ordem: 1,
-    foto_url: '/assets/cursos/curso-metodos-classicos.svg',
+    foto_url: '/assets/fotos/curso-metodos-classicos.svg',
     kit: true,
     modulos: [
       {
@@ -220,7 +220,7 @@ export const CURSOS_SEED = [
     subtitulo: 'Técnica exclusiva com acabamento imperceptível',
     descricao: 'Especialização na fita invisible: posicionamento estratégico, acabamento que some no cabelo, remoção limpa e manutenção que fideliza. Para quem já domina a fita clássica e quer cobrar pelo acabamento premium.',
     nivel: 'Intermediário', preco: 397, carga_horas: 20, ordem: 2,
-    foto_url: '/assets/cursos/curso-fita-invisible.svg',
+    foto_url: '/assets/fotos/curso-fita-invisible.svg',
     modulos: [
       {
         titulo: 'Módulo 1 — O invisível de verdade',
@@ -276,7 +276,7 @@ export const CURSOS_SEED = [
     subtitulo: 'Domine a técnica de micro link e conquiste mais resultados',
     descricao: 'Especialização em micro link: anéis, tensão, distribuição fio a fio, manutenção e remoção segura. Técnica avançada para quem quer atender clientes que buscam mobilidade total do cabelo.',
     nivel: 'Avançado', preco: 497, carga_horas: 24, ordem: 3,
-    foto_url: '/assets/cursos/curso-micro-link.svg',
+    foto_url: '/assets/fotos/curso-micro-link.svg',
     modulos: [
       {
         titulo: 'Módulo 1 — Fundamentos do micro link',
@@ -332,7 +332,7 @@ export const CURSOS_SEED = [
     subtitulo: 'Colorir e personalizar com harmonia e segurança',
     descricao: 'Colorimetria aplicada ao mega hair: casar material e cabelo natural, matizar, corrigir reflexos e criar tons personalizados sem comprometer a fibra nem o fio da cliente.',
     nivel: 'Intermediário', preco: 247, carga_horas: 12, ordem: 4,
-    foto_url: '/assets/cursos/curso-colorimetria.svg',
+    foto_url: '/assets/fotos/curso-colorimetria.svg',
     modulos: [
       {
         titulo: 'Módulo 1 — Cor sem erro',
@@ -388,7 +388,7 @@ export const CURSOS_SEED = [
     subtitulo: 'Estratégias para atrair clientes e lotar sua agenda',
     descricao: 'Gestão e divulgação para profissionais de mega hair: precificação, agenda, WhatsApp que vende, Instagram de antes/depois, pacotes, manutenção recorrente e indicações. Para transformar técnica em negócio.',
     nivel: 'Todos os níveis', preco: 197, carga_horas: 10, ordem: 5,
-    foto_url: '/assets/cursos/curso-gestao-marketing.svg',
+    foto_url: '/assets/fotos/curso-gestao-marketing.svg',
     modulos: [
       {
         titulo: 'Módulo 1 — Agenda cheia com processo',
@@ -445,7 +445,7 @@ export const KIT_PRODUTO = {
   nome: 'Kit de materiais — Métodos Clássicos',
   descricao: 'Kit de treino do curso Mega Hair — Métodos Clássicos: cabeça de treino, mechas de prática, fitas adesivas, agulha e linha para ponto americano, cápsulas de queratina, pinça térmica, alicates e pentes. Preço editável no painel — conferir com a Carol.',
   preco: 149.9,
-  fotos: ['/assets/cursos/kit-materiais.svg'],
+  fotos: ['/assets/fotos/curso-kit-materiais.svg'],
   estoque: 20,
 };
 
@@ -456,7 +456,10 @@ async function seedKit(client) {
     `insert into loja_produtos (slug, categoria_id, nome, descricao, preco, fotos, origem, status, prazo_entrega_dias_min, prazo_entrega_dias_max, estoque, ordem)
      values ($1,$2,$3,$4,$5,$6,'fisico','ativo',2,5,$7,90)
      on conflict (slug) do update set nome = excluded.nome, descricao = excluded.descricao,
-       fotos = excluded.fotos, status = 'ativo', atualizado_em = now()
+       fotos = case when loja_produtos.fotos = '[]'::jsonb
+         or loja_produtos.fotos::text like '%/assets/cursos/%' then excluded.fotos
+         else loja_produtos.fotos end,
+       status = 'ativo', atualizado_em = now()
      returning id`,
     [KIT_PRODUTO.slug, categoria?.id ?? null, KIT_PRODUTO.nome, KIT_PRODUTO.descricao,
      KIT_PRODUTO.preco, JSON.stringify(KIT_PRODUTO.fotos), KIT_PRODUTO.estoque]);
@@ -471,7 +474,10 @@ async function seedCursosExecutar(client) {
        values ($1,$2,$3,$4,$5,$6,$7,$8,'ativo',$9,$10)
        on conflict (slug) do update set titulo = excluded.titulo, subtitulo = excluded.subtitulo,
          descricao = excluded.descricao, nivel = excluded.nivel, carga_horas = excluded.carga_horas,
-         foto_url = excluded.foto_url, ordem = excluded.ordem,
+         foto_url = case when cursos.foto_url is null or cursos.foto_url = ''
+           or cursos.foto_url like '/assets/cursos/%' then excluded.foto_url
+           else cursos.foto_url end,
+         ordem = excluded.ordem,
          kit_produto_id = excluded.kit_produto_id, atualizado_em = now()
        returning id`,
       [c.slug, c.titulo, c.subtitulo, c.descricao, c.nivel, c.preco, c.carga_horas,
